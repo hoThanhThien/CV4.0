@@ -199,7 +199,7 @@
   <div class="orbit-outer-wrapper p-3 sm:p-6 rounded-[2rem] border border-slate-200/60 dark:border-slate-800 shadow-inner">
     
     <!-- Khung chứa chính (Outer Card) -->
-    <div class="max-w-4xl w-full mx-auto bg-white dark:bg-slate-900/95 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 sm:p-8 space-y-6">
+    <div class="max-w-5xl w-full mx-auto bg-white dark:bg-slate-900/95 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 sm:p-8 space-y-6">
 
       <!-- 2. THANH TAB LỌC NHÓM KỸ NĂNG & NÚT SPIN AGAIN (Ở TRÊN) -->
       <div class="space-y-4">

@@ -55,6 +55,8 @@ class TriggerScheduledTasks
             // Flush response to client first if supported by PHP-FPM / LiteSpeed
             if (function_exists('fastcgi_finish_request')) {
                 @fastcgi_finish_request();
+            } elseif (function_exists('litespeed_finish_request')) {
+                @litespeed_finish_request();
             }
             @ignore_user_abort(true);
             @set_time_limit(300);
