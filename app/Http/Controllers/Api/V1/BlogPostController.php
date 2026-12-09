@@ -32,7 +32,7 @@ class BlogPostController extends Controller
             });
         }
 
-        $perPage = (int) $request->get('per_page', 10);
+        $perPage = max(1, min(50, (int) $request->get('per_page', 10)));
         $posts = $query->paginate($perPage);
 
         return response()->json([
@@ -60,9 +60,9 @@ class BlogPostController extends Controller
             $query->where('slug', $slugOrId);
         }
 
-        // Guests can only see published posts
+        // Guests can only see currently published posts (prevents scheduled/draft leaks)
         if (!$request->user('sanctum')) {
-            $query->where('published', true);
+            $query->published();
         }
 
         $post = $query->first();
@@ -106,14 +106,16 @@ class BlogPostController extends Controller
         ]);
 
         $slug = !empty($validated['slug']) ? Str::slug($validated['slug']) : BlogPost::generateSlug($validated['title']);
-        $published = $validated['published'] ?? true;
+        $published = (bool) ($validated['published'] ?? true);
+        $cleanContent = \App\Support\HtmlSanitizer::clean($validated['content']);
 
         $post = BlogPost::create([
             'title' => $validated['title'],
             'slug' => $slug,
-            'excerpt' => $validated['excerpt'] ?? Str::limit(strip_tags($validated['content']), 160),
-            'content' => $validated['content'],
+            'excerpt' => $validated['excerpt'] ?? Str::limit(strip_tags($cleanContent), 160),
+            'content' => $cleanContent,
             'published' => $published,
+            'status' => $published ? BlogPost::STATUS_PUBLISHED : BlogPost::STATUS_DRAFT,
             'published_at' => $published ? now() : null,
         ]);
 
@@ -146,12 +148,22 @@ class BlogPostController extends Controller
             'published' => 'nullable|boolean',
         ]);
 
-        if (isset($validated['title']) && empty($validated['slug'])) {
-            $validated['slug'] = BlogPost::generateSlug($validated['title']);
+        if (isset($validated['content'])) {
+            $validated['content'] = \App\Support\HtmlSanitizer::clean($validated['content']);
         }
 
-        if (isset($validated['published']) && $validated['published'] && !$post->published_at) {
-            $validated['published_at'] = now();
+        if (isset($validated['title']) && empty($validated['slug'])) {
+            $validated['slug'] = BlogPost::generateSlug($validated['title'], (int) $id);
+        }
+
+        if (isset($validated['published'])) {
+            $validated['published'] = (bool) $validated['published'];
+            $validated['status'] = $validated['published'] ? BlogPost::STATUS_PUBLISHED : BlogPost::STATUS_DRAFT;
+            if ($validated['published'] && !$post->published_at) {
+                $validated['published_at'] = now();
+            } elseif (!$validated['published']) {
+                $validated['published_at'] = null;
+            }
         }
 
         $post->update($validated);

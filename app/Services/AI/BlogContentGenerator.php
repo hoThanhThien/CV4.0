@@ -311,23 +311,7 @@ USER;
      */
     public function sanitizeHtml(string $html): string
     {
-        // Remove script tags and contents
-        $clean = preg_replace('#<script(.*?)>(.*?)</script>#is', '', $html);
-        // Remove iframe tags
-        $clean = preg_replace('#<iframe(.*?)>(.*?)</iframe>#is', '', $clean);
-        // Remove style tags
-        $clean = preg_replace('#<style(.*?)>(.*?)</style>#is', '', $clean);
-        // Remove object / embed
-        $clean = preg_replace('#<object(.*?)>(.*?)</object>#is', '', $clean);
-        $clean = preg_replace('#<embed(.*?)>(.*?)</embed>#is', '', $clean);
-        // Remove javascript: links
-        $clean = preg_replace('#href=["\']javascript:(.*?)["\']#is', 'href="#"', $clean);
-        // Remove inline event handlers (onclick, onload, onerror, etc.)
-        $clean = preg_replace('#\son[a-zA-Z]+=["\'](.*?)["\']#is', '', $clean);
-
-        // Strip non-allowed tags
-        $allowedTags = '<h2><h3><h4><h5><h6><p><br><hr><ul><ol><li><strong><em><b><i><u><code><pre><blockquote><a><table><thead><tbody><tr><th><td><span><div><img>';
-        return strip_tags($clean, $allowedTags);
+        return \App\Support\HtmlSanitizer::clean($html);
     }
 
     protected function updateRunLogFailure(?BlogAutomationRun $runLog, string $error): void

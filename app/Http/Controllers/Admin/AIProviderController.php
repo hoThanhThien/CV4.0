@@ -100,6 +100,11 @@ class AIProviderController extends Controller
         }
         if (!empty($validated['base_url'])) {
             $validated['base_url'] = trim($validated['base_url']);
+            if (!\App\Support\UrlGuard::isSafeExternalUrl($validated['base_url'], !app()->environment(['local', 'testing']))) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'base_url' => 'Base URL không hợp lệ hoặc trỏ tới địa chỉ nội bộ/riêng tư (bị chặn để phòng chống SSRF).',
+                ]);
+            }
         }
 
         $type = $validated['provider_type'];
@@ -160,6 +165,14 @@ class AIProviderController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Vui lòng chọn AI Provider hoặc nhập API Key trước khi tải danh sách Model từ nhà cung cấp.',
+                'models' => [],
+            ], 422);
+        }
+
+        if ($baseUrl !== null && !\App\Support\UrlGuard::isSafeExternalUrl($baseUrl, !app()->environment(['local', 'testing']))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Base URL không hợp lệ hoặc trỏ tới địa chỉ nội bộ/riêng tư (bị chặn vì lý do bảo mật SSRF).',
                 'models' => [],
             ], 422);
         }

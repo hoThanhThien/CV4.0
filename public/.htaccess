@@ -8,6 +8,12 @@
 
     RewriteEngine On
 
+    # Block hidden files (except /.well-known/), sensitive file extensions, and PHP execution inside storage
+    RewriteCond %{REQUEST_URI} !^/\.well-known(/|$) [NC]
+    RewriteRule (^|/)\. - [F,L]
+    RewriteRule ^storage/.*\.(php|phtml|php3|php4|php5|phar)$ - [F,L,NC]
+    RewriteRule \.(env|sql|sqlite|sqlite3|db|zip|tar|gz|tgz|log|bak|old|sh|py|cjs|mjs|yml|yaml|lock|pem|key|ini|md)$ - [F,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
@@ -55,3 +61,23 @@
         Header set Cache-Control "public, max-age=31536000, immutable"
     </FilesMatch>
 </IfModule>
+
+<FilesMatch "^\.(?!well-known)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<FilesMatch "\.(env|sql|sqlite|sqlite3|db|zip|tar|gz|tgz|log|bak|old|sh|py|cjs|mjs|yml|yaml|pem|key|ini)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

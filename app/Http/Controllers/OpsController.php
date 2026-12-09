@@ -51,6 +51,13 @@ class OpsController extends Controller
         $configuredSecret = (string) config('services.cron.secret', '');
         if ($configuredSecret !== '' && !Auth::check() && !$this->hasValidCronToken($request, $configuredSecret)) {
             abort(403, 'Invalid cron token.');
+        if (!Auth::check()) {
+            if ($configuredSecret === '' && !app()->environment(['local', 'testing'])) {
+                abort(403, 'Cron secret is not configured.');
+            }
+            if ($configuredSecret !== '' && !$this->hasValidCronToken($request, $configuredSecret)) {
+                abort(403, 'Invalid cron token.');
+            }
         }
 
         @set_time_limit(300);
@@ -79,7 +86,23 @@ class OpsController extends Controller
                 'status' => 'error',
                 'message' => $e->getMessage(),
             ], 500);
+            return $this->opsJsonError($e, 'Cron schedule run failed', 'Scheduled task execution failed.');
         }
+    }
+
+    /**
+     * Log operational failures internally without leaking exception details in production.
+     */
+    private function opsJsonError(\Throwable $e, string $logContext, string $publicMessage)
+    {
+        \Illuminate\Support\Facades\Log::error($logContext, ['exception' => $e]);
+
+        return response()->json([
+            'status' => 'error',
+            'message' => app()->environment(['local', 'testing'])
+                ? $e->getMessage()
+                : $publicMessage,
+        ], 500);
     }
 
     /**
@@ -107,6 +130,7 @@ class OpsController extends Controller
                 'status' => 'error',
                 'message' => $e->getMessage(),
             ], 500);
+            return $this->opsJsonError($e, 'Setup migration failed', 'Migration failed.');
         }
     }
 
@@ -125,6 +149,12 @@ class OpsController extends Controller
             return 'Database migrated, seeded, and storage linked successfully!';
         } catch (\Throwable $e) {
             return response('Error: ' . $e->getMessage(), 500);
+            \Illuminate\Support\Facades\Log::error('Setup database failed', ['exception' => $e]);
+
+            return response(
+                app()->environment(['local', 'testing']) ? 'Error: ' . $e->getMessage() : 'Setup database failed.',
+                500
+            );
         }
     }
 
@@ -141,6 +171,12 @@ class OpsController extends Controller
             return 'Storage symlink created successfully!';
         } catch (\Throwable $e) {
             return response('Error: ' . $e->getMessage(), 500);
+            \Illuminate\Support\Facades\Log::error('Setup storage failed', ['exception' => $e]);
+
+            return response(
+                app()->environment(['local', 'testing']) ? 'Error: ' . $e->getMessage() : 'Setup storage failed.',
+                500
+            );
         }
     }
 
@@ -162,19 +198,69 @@ class OpsController extends Controller
     public function serveStorage(string $path)
     {
         if (str_contains($path, '..')) {
+        $normalized = str_replace('\\', '/', ltrim($path, '/\\'));
+        if ($normalized === '' || str_contains($normalized, "\0") || str_contains($normalized, '..')) {
             abort(404);
         }
 
         $filePath = storage_path('app/public/' . ltrim($path, '/'));
         if (!file_exists($filePath) || !is_file($filePath)) {
+        // Block dotfiles/hidden directories and executable extensions inside storage
+        foreach (explode('/', $normalized) as $segment) {
+            if ($segment === '' || str_starts_with($segment, '.')) {
+                abort(404);
+            }
+        }
+
+        $extension = strtolower(pathinfo($normalized, PATHINFO_EXTENSION));
+        if (in_array($extension, ['php', 'phtml', 'php3', 'php4', 'php5', 'phar', 'cgi', 'pl', 'py', 'sh', 'htaccess'], true)) {
             abort(404);
         }
 
         $headers = [];
         if (str_ends_with(strtolower($filePath), '.svg')) {
+        $baseDir = realpath(storage_path('app/public'));
+        $resolvedFile = realpath(storage_path('app/public/' . $normalized));
+        if ($baseDir === false || $resolvedFile === false || !is_file($resolvedFile)) {
+            abort(404);
+        }
+
+        $basePrefix = rtrim($baseDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        if (!str_starts_with($resolvedFile, $basePrefix)) {
+            abort(404);
+        }
+
+        $headers = [
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+        if ($extension === 'svg') {
             $headers['Content-Type'] = 'image/svg+xml';
+            $headers['Content-Security-Policy'] = 'sandbox';
         }
 
         return response()->file($filePath, $headers);
+        if (is_readable($resolvedFile)) {
+            return response()->file($resolvedFile, $headers);
+        }
+
+        // Fallback for Windows NTFS ACL sandboxes where is_readable() returns false despite readable handle
+        $stream = @fopen($resolvedFile, 'rb');
+        if ($stream === false) {
+            abort(404);
+        }
+
+        if (!isset($headers['Content-Type'])) {
+            $detectedMime = @mime_content_type($resolvedFile);
+            $headers['Content-Type'] = is_string($detectedMime) && $detectedMime !== '' ? $detectedMime : 'application/octet-stream';
+        }
+        $size = @filesize($resolvedFile);
+        if (is_int($size) && $size >= 0) {
+            $headers['Content-Length'] = (string) $size;
+        }
+
+        return response()->stream(function () use ($stream): void {
+            fpassthru($stream);
+            fclose($stream);
+        }, 200, $headers);
     }
 }

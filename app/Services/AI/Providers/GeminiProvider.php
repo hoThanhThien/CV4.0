@@ -32,6 +32,16 @@ class GeminiProvider implements AIProviderInterface
         return rtrim((string) config('ai.providers.gemini.vertex_express_base_url', 'https://aiplatform.googleapis.com/v1/publishers/google'), '/');
     }
 
+    protected function isSafeBaseUrl(?string $configuredBaseUrl): bool
+    {
+        $clean = trim((string) $configuredBaseUrl);
+        if ($clean === '') {
+            return true;
+        }
+
+        return \App\Support\UrlGuard::isSafeExternalUrl($clean, !app()->environment(['local', 'testing']));
+    }
+
     /**
      * Normalize user-supplied model identifier syntax without hardcoding any model version names.
      */
@@ -162,7 +172,7 @@ class GeminiProvider implements AIProviderInterface
     public function discoverModels(string $apiKey, ?string $configuredBaseUrl = null, bool $forceRefresh = false): array
     {
         $apiKey = trim($apiKey);
-        if ($apiKey === '' || $this->isExplicitVertexUrl($configuredBaseUrl)) {
+        if ($apiKey === '' || !$this->isSafeBaseUrl($configuredBaseUrl) || $this->isExplicitVertexUrl($configuredBaseUrl)) {
             return [];
         }
 
@@ -370,7 +380,7 @@ class GeminiProvider implements AIProviderInterface
     public function discoverImageModels(string $apiKey, ?string $configuredBaseUrl = null, bool $forceRefresh = false): array
     {
         $apiKey = trim($apiKey);
-        if ($apiKey === '' || $this->isExplicitVertexUrl($configuredBaseUrl)) {
+        if ($apiKey === '' || !$this->isSafeBaseUrl($configuredBaseUrl) || $this->isExplicitVertexUrl($configuredBaseUrl)) {
             return [];
         }
 
@@ -577,6 +587,16 @@ class GeminiProvider implements AIProviderInterface
                 'message' => 'API Key Gemini chưa được cấu hình.',
                 'code' => 'MISSING_API_KEY',
                 'status_code' => 400,
+                'model_available' => false,
+            ];
+        }
+
+        if (!$this->isSafeBaseUrl($provider->base_url)) {
+            return [
+                'success' => false,
+                'message' => 'Base URL Gemini không hợp lệ hoặc bị chặn vì lý do bảo mật (SSRF).',
+                'code' => 'UNSAFE_BASE_URL',
+                'status_code' => 422,
                 'model_available' => false,
             ];
         }
@@ -800,6 +820,19 @@ class GeminiProvider implements AIProviderInterface
             ];
         }
 
+        if (!$this->isSafeBaseUrl($provider->base_url)) {
+            return [
+                'success' => false,
+                'raw_content' => null,
+                'data' => null,
+                'prompt_tokens' => 0,
+                'completion_tokens' => 0,
+                'total_tokens' => 0,
+                'error' => 'Base URL Gemini không hợp lệ hoặc bị chặn vì lý do bảo mật (SSRF).',
+                'error_code' => 'UNSAFE_BASE_URL',
+            ];
+        }
+
         $requestedModel = $this->normalizeModel($modelOverride ?: $provider->model);
         $temperature = (float) ($provider->temperature ?? 0.7);
         $configuredMaxTokens = (int) ($provider->max_tokens ?? 16384);
@@ -1015,6 +1048,17 @@ class GeminiProvider implements AIProviderInterface
                 'model_used' => null,
                 'error' => 'API Key Gemini chưa được cấu hình.',
                 'error_code' => 'MISSING_API_KEY',
+            ];
+        }
+
+        if (!$this->isSafeBaseUrl($provider->base_url)) {
+            return [
+                'success' => false,
+                'binary' => null,
+                'mime_type' => null,
+                'model_used' => null,
+                'error' => 'Base URL Gemini không hợp lệ hoặc bị chặn vì lý do bảo mật (SSRF).',
+                'error_code' => 'UNSAFE_BASE_URL',
             ];
         }
 
@@ -1255,6 +1299,19 @@ class GeminiProvider implements AIProviderInterface
             ];
         }
 
+        if (!$this->isSafeBaseUrl($provider->base_url)) {
+            return [
+                'success' => false,
+                'text' => null,
+                'model_used' => null,
+                'prompt_tokens' => 0,
+                'completion_tokens' => 0,
+                'total_tokens' => 0,
+                'error' => 'Base URL Gemini không hợp lệ hoặc bị chặn vì lý do bảo mật (SSRF).',
+                'error_code' => 'UNSAFE_BASE_URL',
+            ];
+        }
+
         $requestedModel = $this->normalizeModel($modelOverride ?: $provider->model);
         $chatCacheKey = ($modelOverride === null && $provider->exists)
             ? 'gemini_chat_working_model_' . $provider->id
@@ -1425,7 +1482,7 @@ class GeminiProvider implements AIProviderInterface
         }
 
         $apiKey = trim($provider->getDecryptedApiKey());
-        if ($apiKey === '') {
+        if ($apiKey === '' || !$this->isSafeBaseUrl($provider->base_url)) {
             return null;
         }
 
@@ -1484,6 +1541,10 @@ class GeminiProvider implements AIProviderInterface
      */
     protected function discoverEmbeddingModel(string $apiKey, ?string $configuredBaseUrl = null): string
     {
+        if (!$this->isSafeBaseUrl($configuredBaseUrl)) {
+            return 'gemini-embedding-001';
+        }
+
         $modelsUrl = $this->resolveModelsListUrl($configuredBaseUrl);
         $cacheKey = 'gemini_embed_model_' . substr(hash('sha256', $apiKey . '|' . $modelsUrl), 0, 20);
 
@@ -1525,7 +1586,7 @@ class GeminiProvider implements AIProviderInterface
         }
 
         $apiKey = trim($provider->getDecryptedApiKey());
-        if ($apiKey === '') {
+        if ($apiKey === '' || !$this->isSafeBaseUrl($provider->base_url)) {
             return null;
         }
 

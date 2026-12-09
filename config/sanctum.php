@@ -44,7 +44,9 @@ return [
     |
     */
 
-    'expiration' => null,
+    'expiration' => env('SANCTUM_TOKEN_EXPIRATION') !== null && env('SANCTUM_TOKEN_EXPIRATION') !== ''
+        ? (int) env('SANCTUM_TOKEN_EXPIRATION')
+        : 10080,
 
     /*
     |--------------------------------------------------------------------------

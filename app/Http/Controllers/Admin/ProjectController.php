@@ -27,7 +27,7 @@ class ProjectController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'required|string',
-            'image' => 'nullable|image|max:2048',
+            'image' => 'nullable|image|mimes:jpeg,jpg,png,webp,gif|max:2048',
             'github_url' => 'nullable|url',
             'demo_url' => 'nullable|url',
             'featured' => 'nullable|boolean',
@@ -89,7 +89,7 @@ class ProjectController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'required|string',
-            'image' => 'nullable|image|max:2048',
+            'image' => 'nullable|image|mimes:jpeg,jpg,png,webp,gif|max:2048',
             'github_url' => 'nullable|url',
             'demo_url' => 'nullable|url',
             'featured' => 'nullable|boolean',

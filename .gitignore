@@ -4,7 +4,16 @@
 /storage/*.key
 /vendor
 .env
+.env.*
+!.env.example
 .env.backup
+*.zip
+*.tar.gz
+*.sql
+*.sqlite
+*.sqlite3
+*.bak
+storage/logs/*.log
 .phpunit.result.cache
 docker-compose.override.yml
 Homestead.json

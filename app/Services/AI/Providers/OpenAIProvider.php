@@ -18,6 +18,19 @@ class OpenAIProvider implements AIProviderInterface
     }
 
     /**
+     * Resolve and SSRF-validate the target API base URL before making outbound HTTP requests.
+     */
+    protected function resolveSafeBaseUrl(?string $configuredBaseUrl): ?string
+    {
+        $baseUrl = rtrim(trim((string) ($configuredBaseUrl ?: $this->defaultBaseUrl())), '/');
+        if (!\App\Support\UrlGuard::isSafeExternalUrl($baseUrl, !app()->environment(['local', 'testing']))) {
+            return null;
+        }
+
+        return $baseUrl;
+    }
+
+    /**
      * Dynamically fetch available models from an OpenAI-compatible `/models` endpoint.
      *
      * @return array<int, array{id: string, display_name: string}>
@@ -30,6 +43,10 @@ class OpenAIProvider implements AIProviderInterface
         }
 
         $baseUrl = rtrim($configuredBaseUrl ?: $this->defaultBaseUrl(), '/');
+        $baseUrl = $this->resolveSafeBaseUrl($configuredBaseUrl);
+        if ($baseUrl === null) {
+            return [];
+        }
 
         try {
             $resp = $this->httpClient($apiKey, 15)->get($baseUrl . '/models');
@@ -73,6 +90,10 @@ class OpenAIProvider implements AIProviderInterface
         }
 
         $baseUrl = rtrim($configuredBaseUrl ?: $this->defaultBaseUrl(), '/');
+        $baseUrl = $this->resolveSafeBaseUrl($configuredBaseUrl);
+        if ($baseUrl === null) {
+            return [];
+        }
 
         try {
             $resp = $this->httpClient($apiKey, 15)->get($baseUrl . '/models');
@@ -154,6 +175,17 @@ class OpenAIProvider implements AIProviderInterface
         }
 
         $baseUrl = rtrim($provider->base_url ?: $this->defaultBaseUrl(), '/');
+        $baseUrl = $this->resolveSafeBaseUrl($provider->base_url);
+        if ($baseUrl === null) {
+            return [
+                'success' => false,
+                'message' => 'Base URL không hợp lệ hoặc bị chặn vì lý do bảo mật (SSRF).',
+                'code' => 'UNSAFE_BASE_URL',
+                'status_code' => 422,
+                'model_available' => false,
+            ];
+        }
+
         $model = trim((string) $provider->model);
         if ($model === '') {
             $discovered = $this->discoverModels($apiKey, $baseUrl);
@@ -238,6 +270,20 @@ class OpenAIProvider implements AIProviderInterface
         }
 
         $baseUrl = rtrim($provider->base_url ?: $this->defaultBaseUrl(), '/');
+        $baseUrl = $this->resolveSafeBaseUrl($provider->base_url);
+        if ($baseUrl === null) {
+            return [
+                'success' => false,
+                'raw_content' => null,
+                'data' => null,
+                'prompt_tokens' => 0,
+                'completion_tokens' => 0,
+                'total_tokens' => 0,
+                'error' => 'Base URL không hợp lệ hoặc bị chặn vì lý do bảo mật (SSRF).',
+                'error_code' => 'UNSAFE_BASE_URL',
+            ];
+        }
+
         $model = trim((string) ($modelOverride ?: $provider->model));
         if ($model === '') {
             $discovered = $this->discoverModels($apiKey, $baseUrl);
@@ -376,6 +422,18 @@ class OpenAIProvider implements AIProviderInterface
         }
 
         $baseUrl = rtrim($provider->base_url ?: $this->defaultBaseUrl(), '/');
+        $baseUrl = $this->resolveSafeBaseUrl($provider->base_url);
+        if ($baseUrl === null) {
+            return [
+                'success' => false,
+                'binary' => null,
+                'mime_type' => null,
+                'model_used' => null,
+                'error' => 'Base URL không hợp lệ hoặc bị chặn vì lý do bảo mật (SSRF).',
+                'error_code' => 'UNSAFE_BASE_URL',
+            ];
+        }
+
         $imageModel = trim((string) $modelOverride);
         if ($imageModel === '') {
             $discovered = $this->discoverImageModels($apiKey, $baseUrl);
@@ -494,6 +552,11 @@ class OpenAIProvider implements AIProviderInterface
         }
 
         $baseUrl = rtrim($provider->base_url ?: $this->defaultBaseUrl(), '/');
+        $baseUrl = $this->resolveSafeBaseUrl($provider->base_url);
+        if ($baseUrl === null) {
+            return null;
+        }
+
         $model = trim((string) ($modelOverride ?: $provider->model));
         if ($model === '') {
             $discovered = $this->discoverModels($apiKey, $baseUrl);
@@ -587,6 +650,20 @@ class OpenAIProvider implements AIProviderInterface
         }
 
         $baseUrl = rtrim($provider->base_url ?: $this->defaultBaseUrl(), '/');
+        $baseUrl = $this->resolveSafeBaseUrl($provider->base_url);
+        if ($baseUrl === null) {
+            return [
+                'success' => false,
+                'text' => null,
+                'model_used' => null,
+                'prompt_tokens' => 0,
+                'completion_tokens' => 0,
+                'total_tokens' => 0,
+                'error' => 'Base URL không hợp lệ hoặc bị chặn vì lý do bảo mật (SSRF).',
+                'error_code' => 'UNSAFE_BASE_URL',
+            ];
+        }
+
         $model = trim((string) ($modelOverride ?: $provider->model));
         if ($model === '') {
             $discovered = $this->discoverModels($apiKey, $baseUrl);
@@ -688,6 +765,8 @@ class OpenAIProvider implements AIProviderInterface
         $apiKey = trim($provider->getDecryptedApiKey());
         $baseUrl = rtrim($provider->base_url ?: $this->defaultBaseUrl(), '/');
         if ($apiKey === '' || !str_contains(strtolower($baseUrl), 'api.openai.com')) {
+        $baseUrl = $this->resolveSafeBaseUrl($provider->base_url);
+        if ($apiKey === '' || $baseUrl === null || !str_contains(strtolower($baseUrl), 'api.openai.com')) {
             return null;
         }
 

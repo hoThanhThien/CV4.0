@@ -2,7 +2,7 @@
 
 @section('active_nav', 'blog')
 @section('title', explode(' | ', $post->clean_title)[0] . ' | ' . (app()->getLocale() === 'vi' ? 'Hồ Thành Thiện' : 'Ho Thanh Thien'))
-@section('description', $post->localized_excerpt ? \Illuminate\Support\Str::limit($post->localized_excerpt, 160) : \Illuminate\Support\Str::limit(strip_tags((string) $post->localized_content), 160))
+@section('description', $post->localized_excerpt ? \Illuminate\Support\Str::limit($post->localized_excerpt, 160) : \Illuminate\Support\Str::limit(strip_tags(\App\Support\HtmlSanitizer::clean((string) $post->localized_content)), 160))
 @section('og_type', 'article')
 @section('og_image', $post->og_image_url)
 
@@ -17,7 +17,7 @@
     '@context' => 'https://schema.org',
     '@type' => 'BlogPosting',
     'headline' => explode(' | ', $post->clean_title)[0],
-    'description' => $post->localized_excerpt ?: \Illuminate\Support\Str::limit(strip_tags((string) $post->localized_content), 200),
+    'description' => $post->localized_excerpt ?: \Illuminate\Support\Str::limit(strip_tags(\App\Support\HtmlSanitizer::clean((string) $post->localized_content)), 200),
     'image' => $post->og_image_url,
     'datePublished' => $post->published_at ? $post->published_at->toIso8601String() : $post->created_at->toIso8601String(),
     'dateModified' => $post->updated_at->toIso8601String(),
@@ -34,7 +34,7 @@
         '@type' => 'WebPage',
         '@id' => url()->current(),
     ],
-], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}
 </script>
 @endsection
 
@@ -233,7 +233,7 @@
 
     <article class="spotlight-card bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 lg:p-10 shadow-sm">
       <div class="relative z-10 pearl-prose">
-        {!! $post->localized_content !!}
+        {!! \App\Support\HtmlSanitizer::clean((string) $post->localized_content) !!}
       </div>
 
       @if($post->faq && is_array($post->faq) && count($post->faq) > 0)

@@ -143,7 +143,7 @@
 
     <!-- Rich HTML Content Body -->
     <div class="post-preview-content" style="color:var(--text); font-size:1.05rem; line-height:1.85">
-        {!! $post->content !!}
+        {!! \App\Support\HtmlSanitizer::clean((string) $post->content) !!}
     </div>
 
     <!-- FAQ Section if present -->

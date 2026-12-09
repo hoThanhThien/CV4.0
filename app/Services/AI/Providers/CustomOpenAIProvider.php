@@ -122,31 +122,6 @@ class CustomOpenAIProvider extends OpenAIProvider
      */
     protected function isSafeUrl(string $url): bool
     {
-        $parsed = parse_url($url);
-        if (!$parsed || !isset($parsed['scheme']) || !isset($parsed['host'])) {
-            return false;
-        }
-
-        $scheme = strtolower($parsed['scheme']);
-        if (!in_array($scheme, ['http', 'https'], true)) {
-            return false;
-        }
-
-        $host = strtolower($parsed['host']);
-
-        // In production, block loopback and cloud metadata endpoints unless explicitly developing
-        if (app()->environment('production')) {
-            if (
-                $host === '169.254.169.254' || // AWS/cloud metadata
-                $host === 'metadata.google.internal' ||
-                str_starts_with($host, '127.') ||
-                $host === 'localhost' ||
-                $host === '::1'
-            ) {
-                return false;
-            }
-        }
-
-        return true;
+        return \App\Support\UrlGuard::isSafeExternalUrl($url, !app()->environment(['local', 'testing']));
     }
 }

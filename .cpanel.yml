@@ -1,12 +1,15 @@
 ---
 deployment:
   tasks:
-    # 1. Copy toan bo source code sang public_html
-    - /bin/cp -R -a . /home/hothanht1/public_html/
+    # 1. Dong bo ma nguon sang public_html va loai tru file nhay cam / archive / test
+    - (command -v rsync >/dev/null 2>&1 && rsync -a --exclude='.git/' --exclude='.github/' --exclude='node_modules/' --exclude='tests/' --exclude='*.zip' --exclude='zip_script.php' --exclude='database/*.sqlite*' --exclude='storage/logs/*.log' --exclude='.env' ./ /home/hothanht1/public_html/) || /bin/cp -R -a . /home/hothanht1/public_html/
+    - rm -rf /home/hothanht1/public_html/.git /home/hothanht1/public_html/.github /home/hothanht1/public_html/tests /home/hothanht1/public_html/laravel_core.zip /home/hothanht1/public_html/public_html.zip /home/hothanht1/public_html/zip_script.php /home/hothanht1/public_html/public/robots.txt
 
-    # 2. Dam bao quyen file chuan cho LiteSpeed Web Server (thu muc: 755, file: 644, cache: 775)
+    # 2. Dam bao quyen file an toan cho LiteSpeed Web Server
     - find /home/hothanht1/public_html/ -type d -exec chmod 755 {} +
     - find /home/hothanht1/public_html/ -type f -exec chmod 644 {} +
+    - if [ -f /home/hothanht1/public_html/.env ]; then chmod 600 /home/hothanht1/public_html/.env; fi
+    - find /home/hothanht1/public_html/database -maxdepth 1 -type f -name '*.sqlite*' -exec chmod 640 {} + 2>/dev/null || true
     - chmod -R 775 /home/hothanht1/public_html/storage /home/hothanht1/public_html/bootstrap/cache
 
     # 3. Chuyen vao public_html, chay composer va migrate database (tao bang AI)

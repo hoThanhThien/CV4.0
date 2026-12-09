@@ -2,6 +2,18 @@
     RewriteEngine On
     DirectoryIndex public/index.php index.php
 
+    # 0. Block hidden dotfiles (except /.well-known/) and sensitive repo/deployment artifacts
+    RewriteCond %{REQUEST_URI} !^/\.well-known(/|$) [NC]
+    RewriteRule (^|/)\. - [F,L]
+
+    RewriteRule ^(app|bootstrap|config|database|docker|resources|routes|scripts|tests|vendor)(/|$) - [F,L,NC]
+    RewriteRule ^storage/(app|framework|logs)(/|$) - [F,L,NC]
+    RewriteRule ^(artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|webpack\.mix\.js|Dockerfile|docker-compose.*\.ya?ml|zip_script\.php|sitemap\.txt)$ - [F,L,NC]
+    RewriteRule \.(env|sql|sqlite|sqlite3|db|zip|tar|gz|tgz|bak|old|log|sh|py|cjs|mjs|yml|yaml|lock|pem|key|ini|dist|md)$ - [F,L,NC]
+
+    # Never execute PHP inside storage/uploads directories
+    RewriteRule ^(public/)?(storage|uploads)/.*\.(php|phtml|php3|php4|php5|phar)$ - [F,L,NC]
+
     # 1. Do not rewrite if already accessing /public/
     RewriteCond %{REQUEST_URI} ^/public/
     RewriteRule ^ - [L]
@@ -17,3 +29,23 @@
     # 4. Route all other requests to Laravel front controller
     RewriteRule ^(.*)$ public/index.php [L,QSA]
 </IfModule>
+
+<FilesMatch "^\.(?!well-known)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<FilesMatch "\.(env|sql|sqlite|sqlite3|db|zip|tar|gz|tgz|log|bak|old|sh|py|cjs|mjs|yml|yaml|lock|pem|key|ini|dist)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

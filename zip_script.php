@@ -1,9 +1,15 @@
 <?php
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('Forbidden');
+}
+
 $zip = new ZipArchive();
 if ($zip->open('laravel_core.zip', ZipArchive::CREATE | ZipArchive::OVERWRITE) === TRUE) {
     $dir = new RecursiveDirectoryIterator('.');
     $ite = new RecursiveIteratorIterator($dir);
-    $exclude = ['node_modules', '.git', 'laravel_core.zip', 'public_html.zip', 'storage/framework/cache', 'storage/framework/sessions', 'storage/framework/views', 'storage/logs', 'bootstrap/cache/packages.php', 'bootstrap/cache/services.php', 'bootstrap/cache/config.php', 'bootstrap/cache/routes', 'bootstrap/cache/events.php', 'database/database.sqlite', '.env', 'public'];
+    $exclude = ['node_modules', '.git', '.github', 'tests', 'laravel_core.zip', 'public_html.zip', 'storage/framework/cache', 'storage/framework/sessions', 'storage/framework/views', 'storage/logs', 'bootstrap/cache/packages.php', 'bootstrap/cache/services.php', 'bootstrap/cache/config.php', 'bootstrap/cache/routes', 'bootstrap/cache/events.php', 'database/database.sqlite', '.env', 'public'];
     
     $count = 0;
     foreach ($ite as $file) {
