@@ -763,8 +763,6 @@ class OpenAIProvider implements AIProviderInterface
         }
 
         $apiKey = trim($provider->getDecryptedApiKey());
-        $baseUrl = rtrim($provider->base_url ?: $this->defaultBaseUrl(), '/');
-        if ($apiKey === '' || !str_contains(strtolower($baseUrl), 'api.openai.com')) {
         $baseUrl = $this->resolveSafeBaseUrl($provider->base_url);
         if ($apiKey === '' || $baseUrl === null || !str_contains(strtolower($baseUrl), 'api.openai.com')) {
             return null;

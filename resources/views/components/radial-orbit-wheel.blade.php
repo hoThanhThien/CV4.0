@@ -1,6 +1,7 @@
 {{--
-  Component: Radial Orbit Skill Wheel (3D Orbit Wheel on Clean Pearl White UI)
-  Strict adherence to 3D Trigonometric Radial Orbiting and Pearl White Frosted Glass Aesthetics.
+  Component: True 3D Gyroscopic Sphere Skill Wheel (Clean Pearl White & Dark Mode UI)
+  Interactive 360° 3D sphere projection, dual-layer front/back orbital ring occlusion around a lit 3D glass core orb,
+  and 3D-flip skill proof cards.
 --}}
 @php
     $isVi = app()->getLocale() === 'vi';
@@ -8,30 +9,10 @@
 
 <div id="radialOrbitSection" class="radial-orbit-wrapper w-full my-8">
   <style>
-    #radialOrbitSection {
-      --radius: 184px;
-      --radial-scale: 1;
-    }
-    #radialOrbitSection .radial-canvas-viewport {
-      position: relative;
-      width: 100%;
-      height: calc(468px * var(--radial-scale, 1));
-    }
-    #radialOrbitSection .radial-canvas {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 486px;
-      height: 468px;
-      --radius: 184px;
-      transform: translate(-50%, -50%) scale(var(--radial-scale, 1));
-      transform-origin: center center;
-    }
-
     /* Ambient blueprint grid pattern */
     #radialOrbitSection .orbit-outer-wrapper {
       background-color: #f8fafc;
-      background-image: 
+      background-image:
         radial-gradient(rgba(15, 23, 42, 0.045) 1px, transparent 1px),
         linear-gradient(to right, rgba(15, 23, 42, 0.045) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
@@ -45,93 +26,141 @@
         linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
     }
 
-    /* Vortex Spin-Out Keyframe Formula */
-    @keyframes orbitNodeEmerge {
-      0% {
-        opacity: 0;
-        transform: translate(-50%, -50%) rotate(calc(var(--angle) - 160deg)) translateY(0px) scale(0.2);
-      }
-      70% {
-        opacity: 1;
-      }
-      100% {
-        opacity: 1;
-        transform: translate(-50%, -50%) rotate(var(--angle)) translateY(calc(-1 * var(--radius))) rotate(calc(-1 * var(--angle))) scale(1);
-      }
+    /* True 3D Stage & Tilted Horizon Plane */
+    #radialOrbitSection .radial-3d-viewport {
+      height: 416px;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+      perspective: 960px;
+    }
+    #radialOrbitStage.is-dragging .radial-3d-viewport {
+      cursor: grabbing;
+    }
+    #radialOrbitSection .radial-floor-plane {
+      position: absolute;
+      left: 50%;
+      bottom: -36px;
+      width: 128%;
+      height: 190px;
+      transform: translateX(-50%) perspective(520px) rotateX(74deg);
+      background-image:
+        radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.13), transparent 62%),
+        linear-gradient(to right, rgba(14, 165, 233, 0.09) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(14, 165, 233, 0.09) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px, 28px 28px;
+      mask-image: radial-gradient(ellipse 68% 65% at 50% 50%, #000 18%, transparent 76%);
+      -webkit-mask-image: radial-gradient(ellipse 68% 65% at 50% 50%, #000 18%, transparent 76%);
+      opacity: 0.85;
+    }
+    html.dark #radialOrbitSection .radial-floor-plane {
+      background-image:
+        radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.16), transparent 62%),
+        linear-gradient(to right, rgba(56, 189, 248, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.12) 1px, transparent 1px);
+    }
+    #radialOrbitSection .radial-3d-shadow {
+      position: absolute;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 9999px;
+      background: radial-gradient(ellipse at center, rgba(14, 165, 233, 0.22) 0%, rgba(15, 23, 42, 0.11) 44%, transparent 72%);
+      filter: blur(7px);
+      z-index: 20;
+      animation: radialShadowBreathe 5s ease-in-out infinite;
+    }
+    html.dark #radialOrbitSection .radial-3d-shadow {
+      background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.28) 0%, rgba(2, 6, 23, 0.55) 48%, transparent 74%);
+    }
+    @keyframes radialShadowBreathe {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.85; }
+      50% { transform: translate(-50%, -50%) scale(0.92); opacity: 0.65; }
     }
 
-    @keyframes radialStageRevolve {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
+    /* Volumetric Lit 3D Glass Core Sphere */
+    #radialOrbitSection .radial-core-orb {
+      --core-lx: 32%;
+      --core-ly: 26%;
+      background: radial-gradient(circle at var(--core-lx) var(--core-ly), #ffffff 0%, #f0f9ff 34%, #dbeafe 68%, #bae6fd 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.58);
+      box-shadow:
+        inset -12px -16px 26px rgba(2, 132, 199, 0.22),
+        inset 8px 10px 18px rgba(255, 255, 255, 0.95),
+        0 18px 40px -8px rgba(14, 165, 233, 0.32),
+        0 0 0 6px rgba(14, 165, 233, 0.07);
+      overflow: hidden;
     }
-    @keyframes radialNodeCounterRevolve {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(-360deg); }
+    html.dark #radialOrbitSection .radial-core-orb {
+      background: radial-gradient(circle at var(--core-lx) var(--core-ly), rgba(56, 189, 248, 0.34) 0%, rgba(15, 23, 42, 0.92) 48%, rgba(2, 6, 23, 0.98) 100%);
+      border-color: rgba(56, 189, 248, 0.55);
+      box-shadow:
+        inset -12px -16px 28px rgba(2, 6, 23, 0.85),
+        inset 8px 10px 22px rgba(125, 211, 252, 0.28),
+        0 18px 46px -8px rgba(14, 165, 233, 0.42),
+        0 0 0 6px rgba(56, 189, 248, 0.09);
+    }
+    #radialOrbitSection .radial-core-specular {
+      position: absolute;
+      top: 9%;
+      left: 15%;
+      width: 42%;
+      height: 26%;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0));
+      transform: rotate(-26deg);
+      pointer-events: none;
+    }
+    html.dark #radialOrbitSection .radial-core-specular {
+      background: linear-gradient(180deg, rgba(186, 230, 253, 0.45), rgba(186, 230, 253, 0));
+    }
+    #radialOrbitSection .radial-core-ring {
+      position: absolute;
+      inset: 8px;
+      border-radius: 9999px;
+      border: 1px dashed rgba(14, 165, 233, 0.38);
+      transform: rotateX(64deg) rotateZ(12deg);
+      pointer-events: none;
+      animation: radialCoreSpin 14s linear infinite;
+    }
+    @keyframes radialCoreSpin {
+      from { transform: rotateX(64deg) rotateZ(0deg); }
+      to { transform: rotateX(64deg) rotateZ(360deg); }
     }
 
-    #radialOrbitSection .radial-spinning-ring {
-      transform-origin: 50% 50%;
-      animation: radialStageRevolve 32s linear infinite;
-    }
-
+    /* 3D Projected Skill Flip Cards */
     #radialOrbitSection .orbit-node {
       position: absolute;
-      top: 50%;
-      left: 50%;
-      opacity: 0;
-      animation: orbitNodeEmerge 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-      animation-delay: var(--delay);
+      left: 0;
+      top: 0;
       user-select: none;
       pointer-events: auto;
       cursor: pointer;
-      z-index: 20;
+      perspective: 900px;
+      -webkit-perspective: 900px;
+      will-change: transform, opacity;
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
     }
-    @media (hover: hover) and (pointer: fine) {
-      #radialOrbitSection:not(.is-touch-input) .orbit-node:hover {
-        z-index: 40;
-      }
-    }
-    #radialOrbitSection .orbit-node.is-flipped {
-      z-index: 40;
-    }
-
-    #radialOrbitSection .radial-node-upright {
-      transform-origin: center center;
-      perspective: 1000px;
-      -webkit-perspective: 1000px;
-      animation: radialNodeCounterRevolve 32s linear infinite;
-    }
-
-    #radialOrbitStage.is-hover-paused .radial-spinning-ring,
-    #radialOrbitStage.is-hover-paused .radial-node-upright,
-    #radialOrbitStage.is-hover-paused .animate-orbit-ring {
-      animation-play-state: paused;
-    }
-
-    /* 3D Flip Card Styling */
     #radialOrbitSection .flip-card-inner {
       position: relative;
-      width: 100px;
-      height: 42px;
+      width: 108px;
+      height: 44px;
       text-align: center;
-      transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+      transition: transform 0.62s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
       transform-style: preserve-3d;
       -webkit-transform-style: preserve-3d;
-      border-radius: 12px;
+      border-radius: 13px;
       will-change: transform;
     }
-
     @media (hover: hover) and (pointer: fine) {
       #radialOrbitSection:not(.is-touch-input) .orbit-node:hover .flip-card-inner {
-        transform: rotateY(180deg) scale(1.08);
-        box-shadow: 0 12px 24px -4px rgba(14, 165, 233, 0.28);
+        transform: rotateY(180deg) scale(1.06);
+        box-shadow: 0 14px 28px -4px rgba(14, 165, 233, 0.32);
       }
     }
     #radialOrbitSection .orbit-node.is-flipped .flip-card-inner {
-      transform: rotateY(180deg) scale(1.08);
-      box-shadow: 0 12px 24px -4px rgba(14, 165, 233, 0.28);
+      transform: rotateY(180deg) scale(1.06);
+      box-shadow: 0 14px 28px -4px rgba(14, 165, 233, 0.32);
     }
 
     #radialOrbitSection .flip-card-front,
@@ -140,49 +169,54 @@
       inset: 0;
       -webkit-backface-visibility: hidden;
       backface-visibility: hidden;
-      border-radius: 14px;
+      border-radius: 13px;
       display: flex;
       align-items: center;
       justify-content: center;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
     }
-
-    /* Mặt trước: Nền trắng sạch, viền slate, icon + tên kỹ năng */
     #radialOrbitSection .flip-card-front {
-      background: #ffffff;
-      border: 1px solid rgba(226, 232, 240, 0.9);
-      box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.05);
-      padding: 0 6px;
-      gap: 5px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(186, 230, 253, 0.92);
+      box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      padding: 0 8px;
+      gap: 6px;
       transform: rotateY(0deg) translateZ(1px);
       -webkit-transform: rotateY(0deg) translateZ(1px);
       z-index: 2;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    #radialOrbitSection .orbit-node[data-depth="back"] .flip-card-front {
+      background: rgba(248, 250, 252, 0.82);
+      border-color: rgba(203, 213, 225, 0.72);
+      box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.06);
     }
     html.dark #radialOrbitSection .flip-card-front {
-      background: #1e293b;
-      border-color: rgba(71, 85, 105, 0.9);
-      box-shadow: 0 6px 16px -2px rgba(0, 0, 0, 0.45);
+      background: rgba(30, 41, 59, 0.94);
+      border-color: rgba(56, 189, 248, 0.42);
+      box-shadow: 0 10px 24px -4px rgba(0, 0, 0, 0.55);
+    }
+    html.dark #radialOrbitSection .orbit-node[data-depth="back"] .flip-card-front {
+      background: rgba(15, 23, 42, 0.78);
+      border-color: rgba(51, 65, 85, 0.7);
+    }
+    #radialOrbitSection .orbit-node.is-active .flip-card-front {
+      border-color: #0284c7;
+      box-shadow: 0 12px 26px -4px rgba(14, 165, 233, 0.34), 0 0 0 2px rgba(14, 165, 233, 0.24);
     }
 
-    /* Mặt sau: Nền xanh gradient đại dương, hiển thị minh chứng dự án thực tế */
     #radialOrbitSection .flip-card-back {
       background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
       color: #ffffff;
       transform: rotateY(180deg) translateZ(1px);
       -webkit-transform: rotateY(180deg) translateZ(1px);
-      padding: 0 6px;
+      padding: 0 7px;
       flex-direction: column;
-      box-shadow: 0 8px 20px -2px rgba(2, 132, 199, 0.35);
-      border: 1px solid rgba(125, 211, 252, 0.5);
+      box-shadow: 0 10px 24px -2px rgba(2, 132, 199, 0.42);
+      border: 1px solid rgba(125, 211, 252, 0.6);
       z-index: 1;
-    }
-
-    /* Vòng tròn quỹ đạo đứt nét xoay chậm liên tục */
-    @keyframes orbitRingSpin {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    #radialOrbitSection .animate-orbit-ring {
-      animation: orbitRingSpin 80s linear infinite;
     }
 
     /* Nút Spin Again xoay 360 độ khi click */
@@ -197,13 +231,13 @@
 
   <!-- 1. TÔNG MÀU & NỀN (CLEAN PEARL WHITE UI) -->
   <div class="orbit-outer-wrapper p-3 sm:p-6 rounded-[2rem] border border-slate-200/60 dark:border-slate-800 shadow-inner">
-    
+
     <!-- Khung chứa chính (Outer Card) -->
     <div class="max-w-5xl w-full mx-auto bg-white dark:bg-slate-900/95 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 sm:p-8 space-y-6">
 
       <!-- 2. THANH TAB LỌC NHÓM KỸ NĂNG & NÚT SPIN AGAIN (Ở TRÊN) -->
       <div class="space-y-4">
-        
+
         <!-- Hàng 1: 5 nút Tab bo góc rounded-xl -->
         <div id="radialCategoryTabs" class="flex flex-wrap items-center gap-2">
           <!-- Render tự động bằng JavaScript -->
@@ -213,63 +247,62 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 border-t border-slate-100 dark:border-slate-800">
           <div class="flex items-center gap-1.5 font-mono text-xs text-sky-700 dark:text-sky-400 font-semibold tracking-wide">
             <span>✨</span>
-            <span>{{ $isVi ? 'Rê chuột hoặc chạm vào thẻ kỹ năng để lật 3D & xem minh chứng dự án' : 'Hover or tap any skill card to 3D-flip & inspect real project usage' }}</span>
+            <span>{{ $isVi ? 'Kéo xoay cầu 3D 360° • Rê chuột hoặc chạm vào thẻ để lật 3D xem minh chứng dự án' : 'Drag 360° to spin the 3D sphere • Hover or tap any skill card to 3D-flip proof' }}</span>
           </div>
 
           <button id="radialBtnSpinAgain" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sky-700 dark:text-sky-400 font-mono text-xs font-bold hover:bg-sky-50/70 dark:hover:bg-slate-800 hover:border-sky-300 transition-all active:scale-95 shadow-sm self-start sm:self-auto">
             <svg class="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
             </svg>
-            <span>{{ $isVi ? 'Quay lại' : 'Spin Again' }}</span>
+            <span>{{ $isVi ? 'Quay lại 3D' : 'Spin 3D Burst' }}</span>
           </button>
         </div>
 
       </div>
 
-      <!-- 3. KHUNG SÂN KHẤU CHỨA VÒNG XOAY (Inner Stage) -->
-      <div id="radialOrbitStage" class="rounded-2xl pt-10 pb-11 px-3 sm:px-4 bg-gradient-to-b from-sky-50/70 via-white to-indigo-50/40 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/50 border border-slate-200/70 dark:border-slate-800 flex items-center justify-center relative overflow-hidden select-none">
+      <!-- 3. KHUNG SÂN KHẤU CHỨA QUẢ CẦU QUỸ ĐẠO 3D (Inner Stage) -->
+      <div id="radialOrbitStage" class="rounded-2xl pt-9 pb-10 px-3 sm:px-4 bg-gradient-to-b from-sky-50/80 via-white to-indigo-50/55 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/55 border border-slate-200/80 dark:border-slate-800 flex items-center justify-center relative overflow-hidden select-none">
+
+        <div class="radial-floor-plane pointer-events-none" aria-hidden="true"></div>
 
         <!-- Thông số tọa độ & Technical HUD ở các góc -->
-        <div class="absolute top-3 left-3 sm:top-4 sm:left-4 font-mono text-xs text-slate-600 dark:text-slate-400 tracking-wider z-30">
-          RADIAL_STAGE // ORBIT_3D
+        <div class="absolute top-3 left-3 sm:top-4 sm:left-4 font-mono text-xs text-slate-600 dark:text-slate-400 tracking-wider z-[360] pointer-events-none">
+          3D_SPHERE // GYRO_ORBIT
         </div>
-        <div class="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 font-mono text-xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5 sm:gap-2 z-30">
+        <div class="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 font-mono text-xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5 sm:gap-2 z-[360] pointer-events-none">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span id="radialCoordReadout">R=184px • TOP 10</span>
+          <span id="radialCoordReadout">R=168px • 10 SKILLS</span>
         </div>
-        <div class="absolute top-3 right-3 sm:top-4 sm:right-4 font-mono text-xs text-sky-700 dark:text-sky-400 font-semibold z-30">
-          3D PRESERVE
+        <div class="absolute top-3 right-3 sm:top-4 sm:right-4 font-mono text-xs text-sky-700 dark:text-sky-400 font-semibold z-[360] pointer-events-none">
+          {{ $isVi ? 'KÉO XOAY 360° • 3D' : '360° DRAG • DEPTH Z' }}
         </div>
 
-        <div id="radialCanvasViewport" class="radial-canvas-viewport">
-          <div id="radialCanvas" class="radial-canvas flex items-center justify-center">
-            <!-- Vòng tròn quỹ đạo trong -->
-            <div id="radialInnerRing" class="w-[228px] h-[228px] rounded-full border border-indigo-500/20 absolute pointer-events-none"></div>
+        <div id="radialCanvasViewport" class="radial-3d-viewport relative w-full cursor-grab active:cursor-grabbing">
+          <div id="radialFloorShadow" class="radial-3d-shadow pointer-events-none" aria-hidden="true"></div>
+          <canvas id="radialBackCanvas" class="absolute inset-0 pointer-events-none" style="z-index: 40;" aria-hidden="true"></canvas>
 
-            <!-- Vòng tròn quỹ đạo ngoài nét đứt -->
-            <div id="radialOuterRing" class="w-[368px] h-[368px] rounded-full border border-dashed border-sky-500/35 absolute pointer-events-none animate-orbit-ring"></div>
-
-            <!-- VÒNG TRÒN LÕI Ở CHÍNH GIỮA (Central Core Hub) -->
-            <div class="relative z-20 w-32 h-32 rounded-full bg-white dark:bg-slate-900 border-2 border-sky-400/60 dark:border-sky-500/50 shadow-xl shadow-sky-500/15 flex flex-col items-center justify-center text-center p-2 transition-transform hover:scale-105 duration-300">
-              <div class="absolute -inset-1 rounded-full bg-gradient-to-tr from-sky-400/20 via-indigo-400/15 to-emerald-400/20 blur-sm pointer-events-none"></div>
-              
-              <div class="relative z-10 space-y-1">
-                <div class="text-xs font-mono tracking-widest text-sky-700 dark:text-sky-400 font-bold uppercase">
-                  ACTIVE CORE
-                </div>
-                <div id="radialHubTitle" class="text-sm font-extrabold text-slate-900 dark:text-white leading-tight px-1" style="font-family: var(--font-display);">
-                  Core Stack
-                </div>
-                <div id="radialHubCount" class="text-xs font-mono text-emerald-700 dark:text-emerald-400 font-semibold">
-                  10 Skills
-                </div>
+          <!-- VÒNG TRÒN LÕI 3D Ở CHÍNH GIỮA (Volumetric 3D Glass Core Orb) -->
+          <div id="radialCoreOrb" class="radial-core-orb absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full flex flex-col items-center justify-center text-center p-1.5 sm:p-2 pointer-events-none" style="z-index: 150;">
+            <span class="radial-core-specular" aria-hidden="true"></span>
+            <span class="radial-core-ring" aria-hidden="true"></span>
+            <div class="relative z-10 space-y-0.5">
+              <div class="text-[8px] sm:text-[9px] font-mono tracking-wider text-sky-700 dark:text-sky-300 font-bold uppercase leading-none">
+                ACTIVE CORE
+              </div>
+              <div id="radialHubTitle" class="text-[11px] sm:text-xs font-extrabold text-slate-900 dark:text-white leading-tight px-1" style="font-family: var(--font-display);">
+                Core Stack
+              </div>
+              <div id="radialHubCount" class="text-[9px] sm:text-[10px] font-mono text-emerald-700 dark:text-emerald-300 font-semibold leading-none">
+                10 Skills
               </div>
             </div>
+          </div>
 
-            <!-- Container chứa các thẻ kỹ năng (Orbit Nodes) -->
-            <div id="radialOrbitNodesContainer" class="absolute inset-0 pointer-events-none radial-spinning-ring">
-              <!-- Được gắn động qua JavaScript -->
-            </div>
+          <canvas id="radialFrontCanvas" class="absolute inset-0 pointer-events-none" style="z-index: 170;" aria-hidden="true"></canvas>
+
+          <!-- Container chứa các thẻ kỹ năng 3D -->
+          <div id="radialOrbitNodesContainer" class="absolute inset-0 pointer-events-none">
+            <!-- Được gắn động qua JavaScript -->
           </div>
         </div>
 
@@ -279,8 +312,8 @@
       <div id="radialFooterProofBar" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/90 border border-slate-200/70 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono">
         <div class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
           <span class="w-2 h-2 rounded-full bg-sky-600"></span>
-          <span class="font-bold text-slate-800 dark:text-white" id="radialProofSkillName">Laravel 11:</span>
-          <span id="radialProofDetail" class="text-slate-600 dark:text-slate-300">Personal Portfolio &amp; CMS (hothanhthien.io.vn) — Fullstack SSR &amp; REST APIs</span>
+          <span class="font-bold text-slate-800 dark:text-white" id="radialProofSkillName">Java:</span>
+          <span id="radialProofDetail" class="text-slate-600 dark:text-slate-300">Laundry System — Spring Boot REST APIs &amp; finite state order lifecycle</span>
         </div>
         <span class="text-sky-700 dark:text-sky-400 font-bold self-end sm:self-auto">{{ $isVi ? 'Minh chứng Kiểm nghiệm Thực tế' : 'Verified Production Proof' }}</span>
       </div>
@@ -291,4 +324,3 @@
   <!-- JAVASCRIPT LOGIC -->
   <script src="{{ asset('js/radial-orbit-wheel.js') }}?v={{ @filemtime(public_path('js/radial-orbit-wheel.js')) ?: 1 }}" async></script>
 </div>
-

@@ -201,39 +201,52 @@
         {{-- CHẾ ĐỘ 2: 3D ORBIT WHEEL + RIGHT INSPECTOR --}}
         <div id="skillOrbitModeWrap" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
           
-          {{-- Left Stage: Ice-Blue Radial Orbit Visualizer --}}
-          <div id="orbitStageBox" class="lg:col-span-7 min-w-0 w-full rounded-2xl pt-10 pb-12 px-3 sm:px-4 bg-gradient-to-b from-sky-50/70 via-white to-indigo-50/40 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/40 border border-slate-200/70 dark:border-slate-800 flex items-center justify-center relative overflow-hidden">
-            
-            <div class="absolute top-3 left-3 sm:top-3.5 sm:left-4 font-mono text-xs text-slate-600 dark:text-slate-400 z-30">ORBIT // TRIG_ROTATION</div>
-            <div class="absolute top-3 right-3 sm:top-3.5 sm:right-4 font-mono text-xs text-sky-700 dark:text-sky-400 font-semibold z-30 hidden sm:block">3D PRESERVE</div>
-            <div class="absolute bottom-3 left-3 sm:bottom-3.5 sm:left-4 font-mono text-xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5 sm:gap-2 z-30">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span id="orbitRadiusReadout">R=184px</span>
+          {{-- Left Stage: Interactive True 3D Gyroscopic Sphere Visualizer --}}
+          <div id="orbitStageBox" class="orbit-stage-3d lg:col-span-7 min-w-0 w-full rounded-2xl pt-9 pb-11 px-3 sm:px-4 bg-gradient-to-b from-sky-50/80 via-white to-indigo-50/55 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/55 border border-slate-200/80 dark:border-slate-800 flex items-center justify-center relative overflow-hidden select-none">
+
+            {{-- Subtle 3D Tilted Floor Perspective Grid --}}
+            <div class="orbit-floor-plane pointer-events-none" aria-hidden="true"></div>
+
+            <div class="absolute top-3 left-3 sm:top-3.5 sm:left-4 font-mono text-xs text-slate-600 dark:text-slate-400 z-[360] pointer-events-none">3D_SPHERE // GYRO_ORBIT</div>
+            <div class="absolute top-3 right-3 sm:top-3.5 sm:right-4 font-mono text-xs text-sky-700 dark:text-sky-400 font-semibold z-[360] hidden sm:inline-flex items-center gap-1.5 pointer-events-none">
+              <i data-lucide="box" class="w-3.5 h-3.5"></i>
+              <span data-i18n="orbit_drag_badge">{{ $isVi ? 'KÉO XOAY 360° • 3D' : '360° DRAG • DEPTH Z' }}</span>
             </div>
-            <button type="button" id="btnOrbitSpinToggle" onclick="toggleOrbitSpin()" class="absolute bottom-2.5 right-2.5 sm:bottom-3 sm:right-3.5 z-30 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/90 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-700 text-xs font-mono font-semibold text-sky-700 dark:text-sky-400 hover:border-sky-400 shadow-sm transition-all">
+            <div class="absolute bottom-3 left-3 sm:bottom-3.5 sm:left-4 font-mono text-xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5 sm:gap-2 z-[360] pointer-events-none">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span id="orbitRadiusReadout">R=168px • N=10</span>
+            </div>
+            <button type="button" id="btnOrbitSpinToggle" onclick="toggleOrbitSpin()" class="absolute bottom-2.5 right-2.5 sm:bottom-3 sm:right-3.5 z-[360] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-700 text-xs font-mono font-semibold text-sky-700 dark:text-sky-400 hover:border-sky-400 shadow-sm transition-all">
               <i data-lucide="pause" id="orbitSpinPauseIcon" class="w-3 h-3"></i>
               <i data-lucide="play" id="orbitSpinPlayIcon" class="w-3 h-3 hidden"></i>
               <span id="orbitSpinToggleLabel">Auto Orbit</span>
             </button>
 
-            {{-- Proportional Scaling Orbit Viewport (Prevents Overflow & Adjacent Pill Overlap at Every Screen Width) --}}
-            <div id="orbitCanvasViewport" class="orbit-canvas-viewport">
-              <div id="orbitCanvas" class="orbit-canvas flex items-center justify-center">
-                {{-- 2 Concentric Dashed Orbit Rings --}}
-                <div id="orbitInnerRing" class="w-[228px] h-[228px] rounded-full border border-dashed border-indigo-500/25 dark:border-indigo-400/25 absolute pointer-events-none orbit-ring-counter"></div>
-                <div id="orbitOuterRing" class="w-[368px] h-[368px] rounded-full border border-dashed border-sky-500/35 dark:border-sky-400/35 absolute pointer-events-none animate-spin-slow"></div>
+            {{-- True 3D Interactive Sphere Viewport (Front/Back Canvas Ring Occlusion + Lit 3D Glass Core) --}}
+            <div id="orbitCanvasViewport" class="orbit-3d-viewport relative w-full cursor-grab active:cursor-grabbing">
+              {{-- Volumetric Cast Shadow beneath the floating 3D sphere --}}
+              <div id="orbitFloorShadow" class="orbit-3d-shadow pointer-events-none" aria-hidden="true"></div>
 
-                {{-- Central Circular Core Hub --}}
-                <div class="relative z-10 w-32 h-32 rounded-full bg-white dark:bg-slate-900 border-2 border-sky-400/60 shadow-xl shadow-sky-500/15 flex flex-col items-center justify-center text-center p-2">
-                  <div class="text-xs font-mono tracking-widest text-sky-700 dark:text-sky-400 font-bold uppercase">ACTIVE CORE</div>
-                  <div id="orbitHubCategory" class="text-sm font-extrabold text-slate-900 dark:text-white leading-tight mt-0.5 px-1">Core Stack</div>
-                  <div id="orbitHubCount" class="text-xs font-mono text-emerald-700 dark:text-emerald-400 font-semibold mt-0.5">10 Skills</div>
-                </div>
+              {{-- Back Hemisphere 3D Rings & Wireframe (strictly behind core & front nodes) --}}
+              <canvas id="orbitBackCanvas" class="absolute inset-0 pointer-events-none" style="z-index: 40;" aria-hidden="true"></canvas>
 
-                {{-- Dynamic Orbit Nodes Container --}}
-                <div id="orbitNodesStage" class="absolute inset-0 pointer-events-none orbit-spinning-ring">
-                  {{-- Populated via JS --}}
+              {{-- Central Volumetric 3D Glass Core Orb (z-index: 150 -> rear nodes pass BEHIND, front nodes glide IN FRONT) --}}
+              <div id="orbitCoreOrb" class="orbit-core-orb absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full flex flex-col items-center justify-center text-center p-1.5 sm:p-2 pointer-events-none" style="z-index: 150;">
+                <span class="orbit-core-specular" aria-hidden="true"></span>
+                <span class="orbit-core-ring" aria-hidden="true"></span>
+                <div class="relative z-10 flex flex-col items-center">
+                  <div class="text-[8px] sm:text-[9px] font-mono tracking-wider text-sky-700 dark:text-sky-300 font-bold uppercase leading-none">ACTIVE CORE</div>
+                  <div id="orbitHubCategory" class="text-[11px] sm:text-xs font-extrabold text-slate-900 dark:text-white leading-tight mt-0.5 px-1">Core Stack</div>
+                  <div id="orbitHubCount" class="text-[9px] sm:text-[10px] font-mono text-emerald-700 dark:text-emerald-300 font-semibold mt-0.5 leading-none">10 Skills</div>
                 </div>
+              </div>
+
+              {{-- Front Hemisphere 3D Rings, Sparks & Glowing Active Tether (in front of core) --}}
+              <canvas id="orbitFrontCanvas" class="absolute inset-0 pointer-events-none" style="z-index: 170;" aria-hidden="true"></canvas>
+
+              {{-- Dynamic 3D Projected Skill Nodes (depth-sorted 55..115 behind core / 245..340 in front) --}}
+              <div id="orbitNodesStage" class="absolute inset-0 pointer-events-none">
+                {{-- Populated via JS --}}
               </div>
             </div>
           </div>

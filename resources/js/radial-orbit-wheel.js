@@ -1,6 +1,13 @@
+import { createOrbit3DScene } from './orbit-3d-engine';
+
 function initRadialOrbitWheel() {
   const categoryTabs = document.getElementById('radialCategoryTabs');
   const radialOrbitStage = document.getElementById('radialOrbitStage');
+  const viewportEl = document.getElementById('radialCanvasViewport');
+  const backCanvas = document.getElementById('radialBackCanvas');
+  const frontCanvas = document.getElementById('radialFrontCanvas');
+  const coreEl = document.getElementById('radialCoreOrb');
+  const shadowEl = document.getElementById('radialFloorShadow');
   const orbitNodesContainer = document.getElementById('radialOrbitNodesContainer');
   const hubTitle = document.getElementById('radialHubTitle');
   const hubCount = document.getElementById('radialHubCount');
@@ -9,7 +16,7 @@ function initRadialOrbitWheel() {
   const proofSkillName = document.getElementById('radialProofSkillName');
   const proofDetail = document.getElementById('radialProofDetail');
 
-  if (!categoryTabs || !orbitNodesContainer) return;
+  if (!categoryTabs || !orbitNodesContainer || !viewportEl || !backCanvas || !frontCanvas) return;
 
   import(/* webpackChunkName: "brand-svgs" */ './brand-svgs').then(({ BRAND_SVGS }) => {
     const renderBrand = (key) => (BRAND_SVGS[key] || '')
@@ -111,7 +118,7 @@ function initRadialOrbitWheel() {
           { name: 'React 18', icon: ICONS.react, proof: 'Web Interfaces', desc: 'Functional hooks, clean state machines & portals' },
           { name: 'Tailwind CSS', icon: ICONS.tailwind, proof: 'Editorial Bento', desc: 'High-contrast design tokens & fluid mobile grids' },
           { name: 'Blade SSR', icon: ICONS.laravel, proof: 'Laravel Core', desc: 'Modular server-rendered components with zero bloat' },
-          { name: 'JavaScript', icon: ICONS.js, proof: 'Trig Orbit Wheel', desc: 'Dynamic trigonometric radial math & custom palette' },
+          { name: 'JavaScript', icon: ICONS.js, proof: '3D Sphere Engine', desc: 'Real-time 3D perspective projection & trackball physics' },
           { name: 'Figma Design', icon: ICONS.figma, proof: 'Brand Identity', desc: 'Award-winning Swiss grid layouts & WCAG accessibility' },
           { name: 'Next.js', icon: ICONS.nextjs, proof: 'Laundry Client', desc: 'SSR and customer pickup booking self-service' }
         ]
@@ -131,6 +138,32 @@ function initRadialOrbitWheel() {
     ];
 
     let currentCatIndex = 0;
+
+    const updateProof = (item) => {
+      if (!item) return;
+      if (proofSkillName) proofSkillName.textContent = `${item.name}:`;
+      if (proofDetail) proofDetail.textContent = `${item.proof} — ${item.desc}`;
+    };
+
+    const scene = createOrbit3DScene({
+      stageBox: radialOrbitStage,
+      viewportEl,
+      backCanvas,
+      frontCanvas,
+      coreEl,
+      shadowEl,
+      nodesLayer: orbitNodesContainer,
+      onReadout({ radius, count, pitchDeg, yawDeg, width }) {
+        if (coordReadout) {
+          coordReadout.textContent = width < 400
+            ? `R=${radius}px • ${count} SKILLS`
+            : `R=${radius}px • ${count} SKILLS • ${pitchDeg}°/${yawDeg}°`;
+        }
+      },
+      onFocusChange(_idx, item) {
+        updateProof(item);
+      }
+    });
 
     function renderTabs() {
       categoryTabs.innerHTML = '';
@@ -154,116 +187,83 @@ function initRadialOrbitWheel() {
       });
     }
 
-    function syncRadialGeometry(nodeCount) {
-      const viewport = document.getElementById('radialCanvasViewport');
-      const section = document.getElementById('radialOrbitSection');
-      if (!radialOrbitStage || !viewport || !section) return 184;
-
-      const availWidth = viewport.clientWidth || radialOrbitStage.clientWidth || window.innerWidth;
-      const scale = Math.max(0.52, Math.min(1, availWidth / 486));
-
-      section.style.setProperty('--radial-scale', scale.toFixed(4));
-
-      if (coordReadout && typeof nodeCount === 'number') {
-        const effR = Math.round(184 * scale);
-        coordReadout.textContent = `R=${effR}px • ${nodeCount} SKILLS`;
-      }
-      return 184;
-    }
-
     function renderWheel(animate = true) {
       const cat = CATEGORIES[currentCatIndex];
       const items = cat.items;
       const N = items.length;
 
-      hubTitle.textContent = cat.hubName;
-      hubCount.textContent = `${N} Skills`;
+      if (hubTitle) hubTitle.textContent = cat.hubName;
+      if (hubCount) hubCount.textContent = `${N} Skills`;
 
-      if (radialOrbitStage) radialOrbitStage.classList.remove('is-hover-paused');
-      syncRadialGeometry(N);
-      requestAnimationFrame(() => syncRadialGeometry(N));
       orbitNodesContainer.innerHTML = '';
-      orbitNodesContainer.classList.remove('radial-spinning-ring');
-      if (animate) {
-        void orbitNodesContainer.offsetWidth;
-      }
-      orbitNodesContainer.classList.add('radial-spinning-ring');
+      const nodeEls = [];
 
       items.forEach((item, index) => {
-        const angle = Math.round((360 / items.length) * index);
         const node = document.createElement('div');
-        node.className = 'orbit-node';
-        node.style.setProperty('--angle', `${angle}deg`);
-        node.style.setProperty('--delay', `${index * 65}ms`);
+        node.className = `orbit-node ${index === 0 ? 'is-active' : ''}`;
+        node.setAttribute('role', 'button');
+        node.setAttribute('tabindex', '0');
 
         node.innerHTML = `
-          <div class="radial-node-upright">
-            <div class="flip-card-inner">
-              <div class="flip-card-front">
-                <span class="flex-shrink-0">${item.icon}</span>
-                <span class="text-xs font-bold text-slate-800 dark:text-slate-100 tracking-tight whitespace-nowrap">${item.name}</span>
-              </div>
-              <div class="flip-card-back">
-                <span class="text-xs font-mono font-bold tracking-tight uppercase leading-tight line-clamp-1">${item.proof}</span>
-                <span class="text-xs text-sky-100 font-mono line-clamp-1">${item.name}</span>
-              </div>
+          <div class="flip-card-inner">
+            <div class="flip-card-front">
+              <span class="flex-shrink-0">${item.icon}</span>
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-100 tracking-tight whitespace-nowrap">${item.name}</span>
+            </div>
+            <div class="flip-card-back">
+              <span class="text-xs font-mono font-bold tracking-tight uppercase leading-tight line-clamp-1">${item.proof}</span>
+              <span class="text-[11px] text-sky-100 font-mono line-clamp-1">${item.name}</span>
             </div>
           </div>
         `;
 
-        const updateProof = () => {
-          proofSkillName.textContent = `${item.name}:`;
-          proofDetail.textContent = `${item.proof} — ${item.desc}`;
-        };
-
         node.addEventListener('pointerenter', (e) => {
           if (e.pointerType === 'touch') return;
-          if (radialOrbitStage) radialOrbitStage.classList.add('is-hover-paused');
-          updateProof();
+          scene.setHoverPaused(true);
+          scene.focusNode(index, false);
         });
         node.addEventListener('pointerleave', (e) => {
           if (e.pointerType === 'touch') return;
-          if (radialOrbitStage) radialOrbitStage.classList.remove('is-hover-paused');
+          scene.setHoverPaused(false);
         });
         node.addEventListener('pointerdown', (e) => {
           const root = document.getElementById('radialOrbitSection');
           if (root) root.classList.toggle('is-touch-input', e.pointerType === 'touch' || e.pointerType === 'pen');
         }, { passive: true });
-        node.addEventListener('click', () => {
+        node.addEventListener('click', (e) => {
+          if (scene.wasJustDragged()) {
+            e.preventDefault();
+            return;
+          }
           node.classList.toggle('is-flipped');
-          updateProof();
+          scene.focusNode(index, true);
+        });
+        node.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            node.classList.toggle('is-flipped');
+            scene.focusNode(index, true);
+          }
         });
 
         orbitNodesContainer.appendChild(node);
+        nodeEls.push(node);
       });
 
-      if (items.length > 0) {
-        proofSkillName.textContent = `${items[0].name}:`;
-        proofDetail.textContent = `${items[0].proof} — ${items[0].desc}`;
-      }
+      scene.setNodes(items, nodeEls, animate);
+      if (items.length > 0) updateProof(items[0]);
     }
 
     if (btnSpinAgain) {
       btnSpinAgain.addEventListener('click', () => {
         btnSpinAgain.classList.add('spin-active');
-        renderWheel(true);
+        scene.replay();
         setTimeout(() => btnSpinAgain.classList.remove('spin-active'), 650);
       });
     }
 
     renderTabs();
     renderWheel(false);
-
-    if (radialOrbitStage && typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver(() => {
-        syncRadialGeometry(CATEGORIES[currentCatIndex].items.length);
-      });
-      ro.observe(radialOrbitStage);
-    } else {
-      window.addEventListener('resize', () => {
-        syncRadialGeometry(CATEGORIES[currentCatIndex].items.length);
-      });
-    }
   });
 }
 

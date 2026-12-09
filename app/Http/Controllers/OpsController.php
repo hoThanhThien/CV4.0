@@ -49,8 +49,6 @@ class OpsController extends Controller
     public function cronScheduleRun(Request $request)
     {
         $configuredSecret = (string) config('services.cron.secret', '');
-        if ($configuredSecret !== '' && !Auth::check() && !$this->hasValidCronToken($request, $configuredSecret)) {
-            abort(403, 'Invalid cron token.');
         if (!Auth::check()) {
             if ($configuredSecret === '' && !app()->environment(['local', 'testing'])) {
                 abort(403, 'Cron secret is not configured.');
@@ -82,10 +80,6 @@ class OpsController extends Controller
                 'run_automations' => $automationOutput,
             ]);
         } catch (\Throwable $e) {
-            return response()->json([
-                'status' => 'error',
-                'message' => $e->getMessage(),
-            ], 500);
             return $this->opsJsonError($e, 'Cron schedule run failed', 'Scheduled task execution failed.');
         }
     }
@@ -197,14 +191,11 @@ class OpsController extends Controller
      */
     public function serveStorage(string $path)
     {
-        if (str_contains($path, '..')) {
         $normalized = str_replace('\\', '/', ltrim($path, '/\\'));
         if ($normalized === '' || str_contains($normalized, "\0") || str_contains($normalized, '..')) {
             abort(404);
         }
 
-        $filePath = storage_path('app/public/' . ltrim($path, '/'));
-        if (!file_exists($filePath) || !is_file($filePath)) {
         // Block dotfiles/hidden directories and executable extensions inside storage
         foreach (explode('/', $normalized) as $segment) {
             if ($segment === '' || str_starts_with($segment, '.')) {
@@ -217,8 +208,6 @@ class OpsController extends Controller
             abort(404);
         }
 
-        $headers = [];
-        if (str_ends_with(strtolower($filePath), '.svg')) {
         $baseDir = realpath(storage_path('app/public'));
         $resolvedFile = realpath(storage_path('app/public/' . $normalized));
         if ($baseDir === false || $resolvedFile === false || !is_file($resolvedFile)) {
@@ -238,7 +227,6 @@ class OpsController extends Controller
             $headers['Content-Security-Policy'] = 'sandbox';
         }
 
-        return response()->file($filePath, $headers);
         if (is_readable($resolvedFile)) {
             return response()->file($resolvedFile, $headers);
         }
