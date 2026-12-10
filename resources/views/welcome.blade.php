@@ -202,7 +202,7 @@
         <div id="skillOrbitModeWrap" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
           
           {{-- Left Stage: Interactive True 3D Gyroscopic Sphere Visualizer --}}
-          <div id="orbitStageBox" class="orbit-stage-3d lg:col-span-7 min-w-0 w-full rounded-2xl pt-9 pb-11 px-3 sm:px-4 bg-gradient-to-b from-sky-50/80 via-white to-indigo-50/55 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/55 border border-slate-200/80 dark:border-slate-800 flex items-center justify-center relative overflow-hidden select-none">
+          <div id="orbitStageBox" class="orbit-stage-3d isolate lg:col-span-7 min-w-0 w-full rounded-2xl pt-9 pb-11 px-3 sm:px-4 bg-gradient-to-b from-sky-50/80 via-white to-indigo-50/55 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/55 border border-slate-200/80 dark:border-slate-800 flex items-center justify-center relative overflow-hidden select-none">
 
             {{-- Subtle 3D Tilted Floor Perspective Grid --}}
             <div class="orbit-floor-plane pointer-events-none" aria-hidden="true"></div>
@@ -687,154 +687,158 @@
     </section>
 
     {{-- =========================================================================
-         SECTION 4: CREDENTIALS & ENGINEERING BLOG (100% SYNCHRONIZED EN/VI)
+         SECTION 3: OFFICIAL CREDENTIALS & PORTFOLIO BROCHURE (100% SYNCED EN/VI)
     ========================================================================= --}}
-    <section id="credentials" class="cv-auto scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-8">
+    <section id="credentials" class="cv-auto scroll-mt-24 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div class="space-y-1.5">
+          <div class="font-mono text-xs font-bold tracking-widest uppercase text-emerald-700 dark:text-emerald-400" data-i18n="cred_kicker">03 // OFFICIAL CREDENTIALS</div>
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white" data-i18n="cred_title">Degrees &amp; Portfolio PDF</h2>
+        </div>
+        <a href="{{ route('certificates') }}" class="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap">
+          {{ $isVi ? 'Xem tất cả' : 'View Vault' }} &rarr;
+        </a>
+      </div>
 
-      {{-- Credentials & Brochure PDF (5 cols) --}}
-      <div class="lg:col-span-5 min-w-0 space-y-5">
-        <div class="flex items-end justify-between gap-3">
-          <div class="space-y-1.5">
-            <div class="font-mono text-xs font-bold tracking-widest uppercase text-emerald-700 dark:text-emerald-400" data-i18n="cred_kicker">03 // OFFICIAL CREDENTIALS</div>
-            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white" data-i18n="cred_title">Degrees &amp; Portfolio PDF</h2>
-          </div>
-          <a href="{{ route('certificates') }}" class="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap">
-            {{ $isVi ? 'Xem tất cả' : 'View Vault' }} &rarr;
+      @php
+        $homeCertificates = $certificates->take(4);
+        $certGridClass = $homeCertificates->count() === 4
+          ? 'grid grid-cols-1 md:grid-cols-2 gap-4'
+          : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4';
+      @endphp
+
+      <div class="{{ $certGridClass }}">
+        @forelse($homeCertificates as $cert)
+          @php
+              $certMeta = match ($cert->category) {
+                  'brochure' => ['icon' => 'file-text', 'box' => 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400', 'action' => 'download'],
+                  'degree' => ['icon' => 'graduation-cap', 'box' => 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-400', 'action' => 'external-link'],
+                  'award' => ['icon' => 'award', 'box' => 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-400', 'action' => 'external-link'],
+                  default => ['icon' => 'badge-check', 'box' => 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400', 'action' => 'external-link'],
+              };
+              $hasLocalFile = !empty($cert->file_path) && is_file(public_path('storage/' . ltrim($cert->file_path, '/')));
+              $certUrl = ($cert->category === 'brochure' && $hasLocalFile)
+                  ? $cert->file_url
+                  : route('certificates', ['category' => $cert->category ?: 'all']);
+              $isDirectFile = ($cert->category === 'brochure' && $hasLocalFile);
+              $certSub = collect([$cert->localized_issuer, $cert->issue_date])->filter()->implode(' • ');
+          @endphp
+          <a href="{{ $certUrl }}" @if($isDirectFile) target="_blank" rel="noopener" @endif class="spotlight-card hover:-translate-y-1 flex flex-col justify-between h-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-start justify-between gap-3 relative z-10">
+              <div class="flex items-start gap-3.5 min-w-0">
+                <span class="w-10 h-10 rounded-xl {{ $certMeta['box'] }} flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="{{ $certMeta['icon'] }}" class="w-5 h-5"></i>
+                </span>
+                <div class="min-w-0">
+                  <h3 class="font-bold text-sm text-slate-900 dark:text-white leading-snug">{{ $cert->localized_title }}</h3>
+                  <p class="text-xs font-mono text-slate-600 dark:text-slate-400 mt-1">{{ $certSub ?: ($cert->localized_description ?: 'Verified Portfolio Credential') }}</p>
+                </div>
+              </div>
+              <i data-lucide="{{ $certMeta['action'] }}" class="w-4 h-4 {{ $isDirectFile ? 'text-sky-700 dark:text-sky-400' : 'text-slate-600 dark:text-slate-400' }} flex-shrink-0 mt-0.5"></i>
+            </div>
           </a>
+        @empty
+          <a href="{{ asset('assets/docs/HoThanhThien_CV_Brochure.pdf') }}" target="_blank" rel="noopener" class="spotlight-card hover:-translate-y-1 block bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-start justify-between gap-3 relative z-10">
+              <div class="flex items-start gap-3.5">
+                <span class="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="file-text" class="w-5 h-5"></i>
+                </span>
+                <div>
+                  <h3 class="font-bold text-sm text-slate-900 dark:text-white" data-i18n="cert1_title">Engineer Portfolio &amp; CV Brochure (PDF)</h3>
+                  <p class="text-xs font-mono text-slate-600 dark:text-slate-400 mt-1" data-i18n="cert1_sub">Ho Thanh Thien &bull; Ready for Instant Download</p>
+                </div>
+              </div>
+              <i data-lucide="download" class="w-4 h-4 text-sky-700 dark:text-sky-400 flex-shrink-0"></i>
+            </div>
+          </a>
+
+          <a href="{{ route('certificates') }}" class="spotlight-card hover:-translate-y-1 block bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-start justify-between gap-3 relative z-10">
+              <div class="flex items-start gap-3.5">
+                <span class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                </span>
+                <div>
+                  <h3 class="font-bold text-sm text-slate-900 dark:text-white" data-i18n="cert2_title">B.Eng in Information Technology — Distinction</h3>
+                  <p class="text-xs font-mono text-slate-600 dark:text-slate-400 mt-1" data-i18n="cert2_sub">University of Transport HCMC (UTH) &bull; GPA 3.6 / 4.0</p>
+                </div>
+              </div>
+              <i data-lucide="external-link" class="w-4 h-4 text-slate-600 dark:text-slate-400 flex-shrink-0"></i>
+            </div>
+          </a>
+
+          <a href="{{ route('certificates') }}" class="spotlight-card hover:-translate-y-1 block bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-start justify-between gap-3 relative z-10">
+              <div class="flex items-start gap-3.5">
+                <span class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="award" class="w-5 h-5"></i>
+                </span>
+                <div>
+                  <h3 class="font-bold text-sm text-slate-900 dark:text-white" data-i18n="cert3_title">2nd Prize — IT Faculty Logo Design Contest</h3>
+                  <p class="text-xs font-mono text-slate-600 dark:text-slate-400 mt-1" data-i18n="cert3_sub">Faculty of Information Technology &bull; UTH Official Award</p>
+                </div>
+              </div>
+              <i data-lucide="external-link" class="w-4 h-4 text-slate-600 dark:text-slate-400 flex-shrink-0"></i>
+            </div>
+          </a>
+        @endforelse
+      </div>
+    </section>
+
+    {{-- =========================================================================
+         SECTION 4: ENGINEERING BLOG & TECHNICAL JOURNAL (100% SYNCED EN/VI)
+    ========================================================================= --}}
+    <section id="blog" class="cv-auto scroll-mt-24 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div class="space-y-1.5">
+          <div class="font-mono text-xs font-bold tracking-widest uppercase text-sky-700 dark:text-sky-400" data-i18n="blog_kicker">04 // ENGINEERING JOURNAL</div>
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white" data-i18n="blog_title">Technical Articles &amp; Notes</h2>
         </div>
-
-        <div class="space-y-3">
-          @forelse($certificates->take(4) as $cert)
-            @php
-                $certMeta = match ($cert->category) {
-                    'brochure' => ['icon' => 'file-text', 'box' => 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400', 'action' => 'download'],
-                    'degree' => ['icon' => 'graduation-cap', 'box' => 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-400', 'action' => 'external-link'],
-                    'award' => ['icon' => 'award', 'box' => 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-400', 'action' => 'external-link'],
-                    default => ['icon' => 'badge-check', 'box' => 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400', 'action' => 'external-link'],
-                };
-                $hasLocalFile = !empty($cert->file_path) && is_file(public_path('storage/' . ltrim($cert->file_path, '/')));
-                $certUrl = ($cert->category === 'brochure' && $hasLocalFile)
-                    ? $cert->file_url
-                    : route('certificates', ['category' => $cert->category ?: 'all']);
-                $isDirectFile = ($cert->category === 'brochure' && $hasLocalFile);
-                $certSub = collect([$cert->localized_issuer, $cert->issue_date])->filter()->implode(' • ');
-            @endphp
-            <a href="{{ $certUrl }}" @if($isDirectFile) target="_blank" rel="noopener" @endif class="spotlight-card hover:-translate-y-1 block bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-              <div class="flex items-start justify-between gap-3 relative z-10">
-                <div class="flex items-start gap-3">
-                  <span class="w-10 h-10 rounded-xl {{ $certMeta['box'] }} flex items-center justify-center flex-shrink-0">
-                    <i data-lucide="{{ $certMeta['icon'] }}" class="w-5 h-5"></i>
-                  </span>
-                  <div>
-                    <h3 class="font-bold text-sm text-slate-900 dark:text-white leading-snug">{{ $cert->localized_title }}</h3>
-                    <p class="text-xs font-mono text-slate-600 dark:text-slate-400 mt-0.5">{{ $certSub ?: ($cert->localized_description ?: 'Verified Portfolio Credential') }}</p>
-                  </div>
-                </div>
-                <i data-lucide="{{ $certMeta['action'] }}" class="w-4 h-4 {{ $isDirectFile ? 'text-sky-700 dark:text-sky-400' : 'text-slate-600 dark:text-slate-400' }} flex-shrink-0"></i>
-              </div>
-            </a>
-          @empty
-            <a href="{{ asset('assets/docs/HoThanhThien_CV_Brochure.pdf') }}" target="_blank" rel="noopener" class="spotlight-card hover:-translate-y-1 block bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-              <div class="flex items-start justify-between gap-3 relative z-10">
-                <div class="flex items-start gap-3">
-                  <span class="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 flex items-center justify-center flex-shrink-0">
-                    <i data-lucide="file-text" class="w-5 h-5"></i>
-                  </span>
-                  <div>
-                    <h3 class="font-bold text-sm text-slate-900 dark:text-white" data-i18n="cert1_title">Engineer Portfolio &amp; CV Brochure (PDF)</h3>
-                    <p class="text-xs font-mono text-slate-600 dark:text-slate-400 mt-0.5" data-i18n="cert1_sub">Ho Thanh Thien &bull; Ready for Instant Download</p>
-                  </div>
-                </div>
-                <i data-lucide="download" class="w-4 h-4 text-sky-700 dark:text-sky-400 flex-shrink-0"></i>
-              </div>
-            </a>
-
-            <a href="{{ route('certificates') }}" class="spotlight-card hover:-translate-y-1 block bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-              <div class="flex items-start justify-between gap-3 relative z-10">
-                <div class="flex items-start gap-3">
-                  <span class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
-                    <i data-lucide="graduation-cap" class="w-5 h-5"></i>
-                  </span>
-                  <div>
-                    <h3 class="font-bold text-sm text-slate-900 dark:text-white" data-i18n="cert2_title">B.Eng in Information Technology — Distinction</h3>
-                    <p class="text-xs font-mono text-slate-600 dark:text-slate-400 mt-0.5" data-i18n="cert2_sub">University of Transport HCMC (UTH) &bull; GPA 3.6 / 4.0</p>
-                  </div>
-                </div>
-                <i data-lucide="external-link" class="w-4 h-4 text-slate-600 dark:text-slate-400 flex-shrink-0"></i>
-              </div>
-            </a>
-
-            <a href="{{ route('certificates') }}" class="spotlight-card hover:-translate-y-1 block bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-              <div class="flex items-start justify-between gap-3 relative z-10">
-                <div class="flex items-start gap-3">
-                  <span class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
-                    <i data-lucide="award" class="w-5 h-5"></i>
-                  </span>
-                  <div>
-                    <h3 class="font-bold text-sm text-slate-900 dark:text-white" data-i18n="cert3_title">2nd Prize — IT Faculty Logo Design Contest</h3>
-                    <p class="text-xs font-mono text-slate-600 dark:text-slate-400 mt-0.5" data-i18n="cert3_sub">Faculty of Information Technology &bull; UTH Official Award</p>
-                  </div>
-                </div>
-                <i data-lucide="external-link" class="w-4 h-4 text-slate-600 dark:text-slate-400 flex-shrink-0"></i>
-              </div>
-            </a>
-          @endforelse
-        </div>
+        <a href="{{ route('blog.index') }}" class="text-xs font-mono font-bold text-sky-700 dark:text-sky-400 hover:underline whitespace-nowrap" data-i18n="blog_all">All Posts &rarr;</a>
       </div>
 
-      {{-- Engineering Blog (7 cols) --}}
-      <div id="blog" class="lg:col-span-7 scroll-mt-24 min-w-0 space-y-5">
-        <div class="flex items-end justify-between">
-          <div class="space-y-1.5">
-            <div class="font-mono text-xs font-bold tracking-widest uppercase text-sky-700 dark:text-sky-400" data-i18n="blog_kicker">04 // ENGINEERING JOURNAL</div>
-            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white" data-i18n="blog_title">Technical Articles &amp; Notes</h2>
-          </div>
-          <a href="{{ route('blog.index') }}" class="text-xs font-mono font-bold text-sky-700 dark:text-sky-400 hover:underline" data-i18n="blog_all">All Posts &rarr;</a>
-        </div>
-
-        <div class="space-y-3">
-          @forelse($recentPosts as $idx => $post)
-            @php
-                $postAccent = ['text-sky-700 dark:text-sky-400', 'text-emerald-700 dark:text-emerald-400', 'text-indigo-700 dark:text-indigo-400'][$idx % 3];
-                $postCategory = !empty($post->category)
-                    ? strtoupper($post->category)
-                    : ($post->ai_generated ? 'AI STUDIO // ENGINEERING' : 'ENGINEERING JOURNAL');
-                $postSummary = $post->localized_excerpt ?: \Illuminate\Support\Str::limit(strip_tags((string) $post->localized_content), 145);
-            @endphp
-            <a href="{{ route('blog.show', $post->slug) }}" class="spotlight-card hover:-translate-y-1 block bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
-              <div class="flex items-center justify-between gap-4 relative z-10">
-                <div class="space-y-1 min-w-0">
-                  <div class="flex items-center gap-2 flex-wrap font-mono text-xs">
-                    <span class="{{ $postAccent }} font-bold">{{ $postCategory }}</span>
-                    @if($post->published_at)
-                      <span class="text-slate-600 dark:text-slate-400">&bull; {{ $post->published_at->format('M d, Y') }}</span>
-                    @endif
-                  </div>
-                  <h3 class="font-display font-bold text-base text-slate-900 dark:text-white leading-snug">{{ $post->localized_title }}</h3>
-                  <p class="text-xs text-slate-600 dark:text-slate-400 line-clamp-1">{{ $postSummary }}</p>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        @forelse($recentPosts as $idx => $post)
+          @php
+              $postAccent = ['text-sky-700 dark:text-sky-400', 'text-emerald-700 dark:text-emerald-400', 'text-indigo-700 dark:text-indigo-400'][$idx % 3];
+              $postCategory = !empty($post->category)
+                  ? strtoupper($post->category)
+                  : ($post->ai_generated ? 'AI STUDIO // ENGINEERING' : 'ENGINEERING JOURNAL');
+              $postSummary = $post->localized_excerpt ?: \Illuminate\Support\Str::limit(strip_tags((string) $post->localized_content), 145);
+          @endphp
+          <a href="{{ route('blog.show', $post->slug) }}" class="spotlight-card hover:-translate-y-1 flex flex-col justify-between h-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-sm group">
+            <div class="space-y-2.5 relative z-10">
+              <div class="flex items-center justify-between gap-2 font-mono text-xs">
+                <div class="flex items-center gap-2 flex-wrap min-w-0">
+                  <span class="{{ $postAccent }} font-bold">{{ $postCategory }}</span>
+                  @if($post->published_at)
+                    <span class="text-slate-600 dark:text-slate-400">&bull; {{ $post->published_at->format('M d, Y') }}</span>
+                  @endif
                 </div>
-                <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-600 dark:text-slate-400 flex-shrink-0"></i>
+                <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-500 dark:text-slate-400 group-hover:text-sky-700 dark:group-hover:text-sky-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all flex-shrink-0"></i>
               </div>
-            </a>
-          @empty
-            <a href="{{ route('blog.index') }}" class="spotlight-card block bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-              <div class="flex items-center justify-between gap-4 relative z-10">
-                <div class="space-y-1">
-                  <div class="font-mono text-xs text-sky-700 dark:text-sky-400 font-bold">ENGINEERING JOURNAL</div>
-                  <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">
-                    {{ $isVi ? 'Các bài viết kỹ thuật đang được xuất bản' : 'Technical Articles Coming Soon' }}
-                  </h3>
-                  <p class="text-xs text-slate-600 dark:text-slate-400">
-                    {{ $isVi ? 'Xem toàn bộ ghi chú kiến trúc tại trang Blog.' : 'Browse all engineering notes on the blog archive.' }}
-                  </p>
-                </div>
-                <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-600 dark:text-slate-400 flex-shrink-0"></i>
+              <h3 class="font-display font-bold text-base text-slate-900 dark:text-white leading-snug group-hover:text-sky-700 dark:group-hover:text-sky-300 transition-colors">{{ $post->localized_title }}</h3>
+              <p class="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">{{ $postSummary }}</p>
+            </div>
+          </a>
+        @empty
+          <a href="{{ route('blog.index') }}" class="spotlight-card md:col-span-2 lg:col-span-3 block bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between gap-4 relative z-10">
+              <div class="space-y-1">
+                <div class="font-mono text-xs text-sky-700 dark:text-sky-400 font-bold">ENGINEERING JOURNAL</div>
+                <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">
+                  {{ $isVi ? 'Các bài viết kỹ thuật đang được xuất bản' : 'Technical Articles Coming Soon' }}
+                </h3>
+                <p class="text-xs text-slate-600 dark:text-slate-400">
+                  {{ $isVi ? 'Xem toàn bộ ghi chú kiến trúc tại trang Blog.' : 'Browse all engineering notes on the blog archive.' }}
+                </p>
               </div>
-            </a>
-          @endforelse
-        </div>
+              <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-600 dark:text-slate-400 flex-shrink-0"></i>
+            </div>
+          </a>
+        @endforelse
       </div>
-
     </section>
 
 @endsection

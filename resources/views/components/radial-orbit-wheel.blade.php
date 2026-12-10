@@ -53,7 +53,7 @@
     <div id="radialOrbitModeWrap" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
 
       {{-- Left Stage: Interactive True 3D Gyroscopic Sphere --}}
-      <div id="radialOrbitStage" class="orbit-stage-3d lg:col-span-7 min-w-0 w-full rounded-2xl pt-9 pb-11 px-3 sm:px-4 bg-gradient-to-b from-sky-50/80 via-white to-indigo-50/55 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/55 border border-slate-200/80 dark:border-slate-800 flex items-center justify-center relative overflow-hidden select-none">
+      <div id="radialOrbitStage" class="orbit-stage-3d isolate lg:col-span-7 min-w-0 w-full rounded-2xl pt-9 pb-11 px-3 sm:px-4 bg-gradient-to-b from-sky-50/80 via-white to-indigo-50/55 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/55 border border-slate-200/80 dark:border-slate-800 flex items-center justify-center relative overflow-hidden select-none">
 
         <div class="orbit-floor-plane pointer-events-none" aria-hidden="true"></div>
 

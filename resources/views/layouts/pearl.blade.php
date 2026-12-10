@@ -102,8 +102,10 @@
           <a href="#blog" data-scroll-target="blog" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap" data-i18n="nav_blog">
             {{ $isVi ? 'Blog Kỹ thuật' : 'Engineering Blog' }}
           </a>
-          <a href="{{ route('about') }}" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap" data-i18n="nav_about">
-            {{ $isVi ? 'Giới thiệu' : 'About' }}
+          <span class="w-px h-4 bg-slate-900/10 dark:bg-white/15 mx-1 flex-shrink-0" aria-hidden="true"></span>
+          <a href="{{ route('about') }}" class="pearl-nav-link inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap group">
+            <span data-i18n="nav_about">{{ $isVi ? 'Giới thiệu' : 'About' }}</span>
+            <i data-lucide="arrow-up-right" class="w-3 h-3 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all"></i>
           </a>
         </nav>
       @else
@@ -293,24 +295,84 @@
       }
 
       const spyLinks = Array.from(document.querySelectorAll('#pearlDesktopNav a[data-scroll-target]'));
-      if (spyLinks.length > 0 && typeof IntersectionObserver !== 'undefined') {
+      if (spyLinks.length > 0) {
+        const sections = spyLinks
+          .map((link) => {
+            const id = link.getAttribute('data-scroll-target');
+            return { id, link, el: id ? document.getElementById(id) : null };
+          })
+          .filter((item) => item.el);
+
+        let activeId = null;
+        let clickLockUntil = 0;
+
         const setActiveTarget = (targetId) => {
+          if (activeId === targetId) return;
+          activeId = targetId;
           spyLinks.forEach((a) => {
             a.classList.toggle('is-active', a.getAttribute('data-scroll-target') === targetId);
           });
         };
-        const sectionIo = new IntersectionObserver((entries) => {
-          const visible = entries
-            .filter((e) => e.isIntersecting)
-            .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-          if (visible.length > 0 && visible[0].target.id) {
-            setActiveTarget(visible[0].target.id);
+
+        const computeActiveSection = () => {
+          if (Date.now() < clickLockUntil || !sections.length) return;
+
+          const scrollY = window.scrollY || window.pageYOffset || 0;
+          const docHeight = document.documentElement.scrollHeight;
+          const viewHeight = window.innerHeight;
+
+          // At the bottom of the page, ensure the final on-page section (#blog) becomes active
+          if (scrollY + viewHeight >= docHeight - 48) {
+            setActiveTarget(sections[sections.length - 1].id);
+            return;
           }
-        }, { rootMargin: '-28% 0px -55% 0px', threshold: [0.1, 0.35, 0.6] });
+
+          const readingLine = Math.min(220, Math.round(viewHeight * 0.28));
+          let current = null;
+          for (let i = 0; i < sections.length; i++) {
+            const rect = sections[i].el.getBoundingClientRect();
+            if (rect.top <= readingLine) {
+              current = sections[i].id;
+            }
+          }
+
+          setActiveTarget(current);
+        };
 
         spyLinks.forEach((link) => {
-          const sec = document.getElementById(link.getAttribute('data-scroll-target'));
-          if (sec) sectionIo.observe(sec);
+          link.addEventListener('click', () => {
+            const targetId = link.getAttribute('data-scroll-target');
+            if (targetId) {
+              clickLockUntil = Date.now() + 750;
+              setActiveTarget(targetId);
+            }
+          });
+        });
+
+        let spyRaf = 0;
+        const onScrollSpy = () => {
+          if (spyRaf) return;
+          spyRaf = requestAnimationFrame(() => {
+            spyRaf = 0;
+            computeActiveSection();
+          });
+        };
+
+        const initialHash = (window.location.hash || '').replace(/^#/, '');
+        if (initialHash && sections.some((s) => s.id === initialHash)) {
+          setActiveTarget(initialHash);
+        } else {
+          computeActiveSection();
+        }
+
+        window.addEventListener('scroll', onScrollSpy, { passive: true });
+        window.addEventListener('resize', onScrollSpy, { passive: true });
+        window.addEventListener('hashchange', () => {
+          const hash = (window.location.hash || '').replace(/^#/, '');
+          if (hash && sections.some((s) => s.id === hash)) {
+            clickLockUntil = Date.now() + 750;
+            setActiveTarget(hash);
+          }
         });
       }
     })();
