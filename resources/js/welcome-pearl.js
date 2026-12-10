@@ -314,6 +314,7 @@ function renderCopilotPrompts() {
 function formatCopilotAnswerHtml(text) {
   let safe = escapeHtml(String(text || '').trim());
   safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-slate-900 dark:text-white">$1</strong>');
+  safe = safe.replace(/`([^`\n]+)`/g, '<code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-sky-700 dark:text-sky-300 font-mono text-[11px]">$1</code>');
   safe = safe.replace(/\[(S\d+)\]/g, '<span class="inline-block px-1 py-0.5 mx-0.5 rounded bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 font-mono text-xs font-bold">[$1]</span>');
   return safe.replace(/\n/g, '<br>');
 }
@@ -398,23 +399,39 @@ function askCopilotQuestion(query) {
     .then((data) => {
       if (!data) return;
 
-      const isLiveLlm = data.mode === 'llm-rag';
+      const isRagLlm = data.mode === 'llm-rag';
+      const isGeneralLlm = data.mode === 'llm-general';
       const methodBadge = data.retrieval_method === 'hybrid-vector' ? 'Hybrid Vector' : 'BM25 RAG';
-      meta.className = isLiveLlm
-        ? 'font-mono text-xs font-bold text-emerald-700 dark:text-emerald-400 flex flex-wrap items-center gap-1.5'
-        : 'font-mono text-xs font-bold text-amber-800 dark:text-amber-400 flex flex-wrap items-center gap-1.5';
 
-      const modelLabel = isLiveLlm ? `LLM: ${data.model || data.provider || 'Active AI'}` : 'Retrieval Fallback';
-      const matchPart = typeof data.match_score === 'number' ? ` • Match ${data.match_score}%` : '';
-      meta.textContent = `${modelLabel} • ${methodBadge}${matchPart} • ${data.latency_ms || 0}ms`;
+      if (isGeneralLlm) {
+        meta.className = 'font-mono text-xs font-bold text-sky-700 dark:text-sky-400 flex flex-wrap items-center gap-1.5';
+        const generalLabel = lang === 'vi' ? 'Gemini API (Kiến thức chung)' : 'Gemini API (General AI)';
+        const modelLabel = data.model || data.provider || 'Gemini';
+        meta.textContent = `${generalLabel} • ${modelLabel} • ${data.latency_ms || 0}ms`;
+      } else {
+        meta.className = isRagLlm
+          ? 'font-mono text-xs font-bold text-emerald-700 dark:text-emerald-400 flex flex-wrap items-center gap-1.5'
+          : 'font-mono text-xs font-bold text-amber-800 dark:text-amber-400 flex flex-wrap items-center gap-1.5';
+
+        const modelLabel = isRagLlm ? `LLM: ${data.model || data.provider || 'Active AI'}` : 'Retrieval Fallback';
+        const matchPart = typeof data.match_score === 'number' ? ` • Match ${data.match_score}%` : '';
+        meta.textContent = `${modelLabel} • ${methodBadge}${matchPart} • ${data.latency_ms || 0}ms`;
+      }
 
       body.className = 'text-xs leading-relaxed text-slate-700 dark:text-slate-200';
       body.innerHTML = formatCopilotAnswerHtml(data.answer);
 
-      if (Array.isArray(data.sources) && data.sources.length > 0) {
+      if (!isGeneralLlm && Array.isArray(data.sources) && data.sources.length > 0) {
+        const citedRefs = Array.from(String(data.answer || '').matchAll(/\[(S\d+)\]/g)).map((m) => m[1]);
+        const uniqueCited = Array.from(new Set(citedRefs));
+        const prioritized = uniqueCited.length > 0
+          ? uniqueCited.map((ref) => data.sources.find((s) => s.ref === ref)).filter(Boolean)
+          : [];
+        const displaySources = (prioritized.length > 0 ? prioritized : data.sources).slice(0, 3);
+
         const sourcesWrap = document.createElement('div');
         sourcesWrap.className = 'pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-1.5';
-        data.sources.slice(0, 3).forEach((src) => {
+        displaySources.forEach((src) => {
           const link = document.createElement('a');
           link.href = src.url || '#';
           link.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-sky-900/40 text-xs font-mono text-slate-700 dark:text-slate-300 hover:text-sky-700 dark:hover:text-sky-300 transition-colors';

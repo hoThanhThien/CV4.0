@@ -271,6 +271,187 @@ class PortfolioRagTest extends TestCase
         $this->assertSame('gemini-fast-live', \Illuminate\Support\Facades\Cache::get('gemini_chat_working_model_' . $provider->id));
     }
 
+    public function test_copilot_uses_gemini_api_directly_for_out_of_vector_db_questions()
+    {
+        AiProvider::create([
+            'name' => 'Google Gemini',
+            'provider_type' => 'gemini',
+            'api_key' => 'AIzaSyTestFakeKeyForGeneral123456',
+            'model' => 'gemini-3.5-flash-lite',
+            'is_active' => true,
+            'is_default' => true,
+        ]);
+
+        Project::create([
+            'title' => 'Tourest',
+            'description' => 'Hybrid RAG AI tour booking platform with FastAPI and React.',
+            'featured' => true,
+        ]);
+
+        $capturedInput = '';
+
+        Http::fake([
+            'generativelanguage.googleapis.com/v1beta/models?*' => Http::response([
+                'models' => [
+                    [
+                        'name' => 'models/gemini-embedding-001',
+                        'supportedGenerationMethods' => ['embedContent'],
+                    ],
+                ],
+            ], 200),
+
+            'generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:batchEmbedContents' => function ($request) {
+                $reqs = $request['requests'] ?? [];
+                $embeddings = [];
+                foreach ($reqs as $idx => $item) {
+                    // Simulate typical ~0.52 cosine baseline on unrelated math query "1+1"
+                    $embeddings[] = $idx === 0
+                        ? ['values' => [1.0, 0.0, 0.0]]
+                        : ['values' => [0.52, 0.85, 0.0]];
+                }
+                return Http::response(['embeddings' => $embeddings], 200);
+            },
+
+            'generativelanguage.googleapis.com/v1beta/interactions' => function ($request) use (&$capturedInput) {
+                $capturedInput = (string) ($request['input'] ?? '');
+                return Http::response([
+                    'outputs' => [[
+                        'type' => 'message',
+                        'content' => [['type' => 'text', 'text' => '1 + 1 = 2.']],
+                    ]],
+                    'usage' => [
+                        'total_input_tokens' => 95,
+                        'total_output_tokens' => 8,
+                        'total_tokens' => 103,
+                    ],
+                ], 200);
+            },
+        ]);
+
+        $response = $this->postJson('/api/v1/copilot/ask', [
+            'query' => '1+1',
+            'locale' => 'vi',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('mode', 'llm-general')
+            ->assertJsonPath('provider_type', 'gemini')
+            ->assertJsonPath('model', 'gemini-3.5-flash-lite')
+            ->assertJsonPath('answer', '1 + 1 = 2.')
+            ->assertJsonPath('sources', []);
+
+        $this->assertStringNotContainsString('RETRIEVED SOURCES', $capturedInput);
+        $this->assertStringContainsString('1+1', $capturedInput);
+    }
+
+    public function test_copilot_strips_general_marker_and_sources_for_overlapping_general_questions()
+    {
+        AiProvider::create([
+            'name' => 'Google Gemini',
+            'provider_type' => 'gemini',
+            'api_key' => 'AIzaSyTestFakeKeyForOverlap123456',
+            'model' => 'gemini-3.5-flash-lite',
+            'is_active' => true,
+            'is_default' => true,
+        ]);
+
+        Project::create([
+            'title' => 'Nền tảng Lập trình Web',
+            'description' => 'Hệ thống học lập trình thực tế với Laravel và React.',
+            'featured' => true,
+        ]);
+
+        Http::fake([
+            'generativelanguage.googleapis.com/v1beta/models?*' => Http::response(['models' => []], 200),
+            'generativelanguage.googleapis.com/v1beta/interactions' => Http::response([
+                'outputs' => [[
+                    'type' => 'message',
+                    'content' => [[
+                        'type' => 'text',
+                        'text' => '[[GENERAL_GEMINI]] Lập trình là quá trình viết mã nguồn để chỉ dẫn máy tính thực hiện các tác vụ cụ thể [S1].',
+                    ]],
+                ]],
+                'usage' => [
+                    'total_input_tokens' => 280,
+                    'total_output_tokens' => 30,
+                    'total_tokens' => 310,
+                ],
+            ], 200),
+        ]);
+
+        $response = $this->postJson('/api/v1/copilot/ask', [
+            'query' => 'lập trình là gì',
+            'locale' => 'vi',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('mode', 'llm-general')
+            ->assertJsonPath('provider_type', 'gemini')
+            ->assertJsonPath('sources', []);
+
+        $answer = (string) $response->json('answer');
+        $this->assertStringContainsString('Lập trình là quá trình viết mã nguồn', $answer);
+        $this->assertStringNotContainsString('GENERAL_GEMINI', $answer);
+        $this->assertStringNotContainsString('[S1]', $answer);
+    }
+
+    public function test_copilot_prefers_active_gemini_provider_over_default_openai_for_out_of_db_questions()
+    {
+        AiProvider::create([
+            'name' => 'OpenAI Default',
+            'provider_type' => 'openai',
+            'api_key' => 'sk-test-default-openai',
+            'model' => 'gpt-4o-mini',
+            'is_active' => true,
+            'is_default' => true,
+        ]);
+
+        AiProvider::create([
+            'name' => 'Google Gemini Fallback',
+            'provider_type' => 'gemini',
+            'api_key' => 'AIzaSyTestGeminiSecondary123456',
+            'model' => 'gemini-3.5-flash-lite',
+            'is_active' => true,
+            'is_default' => false,
+        ]);
+
+        $geminiCalled = false;
+        $openaiChatCalled = false;
+
+        Http::fake([
+            'api.openai.com/v1/embeddings' => Http::response(['error' => ['message' => 'disabled']], 400),
+            'api.openai.com/v1/chat/completions' => function () use (&$openaiChatCalled) {
+                $openaiChatCalled = true;
+                return Http::response(['choices' => [['message' => ['content' => 'OpenAI answer']]]], 200);
+            },
+            'generativelanguage.googleapis.com/v1beta/interactions' => function () use (&$geminiCalled) {
+                $geminiCalled = true;
+                return Http::response([
+                    'outputs' => [[
+                        'type' => 'message',
+                        'content' => [['type' => 'text', 'text' => 'Thủ đô của Nhật Bản là Tokyo.']],
+                    ]],
+                ], 200);
+            },
+        ]);
+
+        $response = $this->postJson('/api/v1/copilot/ask', [
+            'query' => 'Thủ đô của Nhật Bản là gì?',
+            'locale' => 'vi',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('mode', 'llm-general')
+            ->assertJsonPath('provider_type', 'gemini')
+            ->assertJsonPath('model', 'gemini-3.5-flash-lite')
+            ->assertJsonPath('sources', []);
+
+        $this->assertTrue($geminiCalled, 'Expected Gemini API to handle out-of-vector-DB question.');
+        $this->assertFalse($openaiChatCalled, 'Did not expect OpenAI chat endpoint to be called when Gemini is active.');
+    }
+
     public function test_openapi_spec_documents_copilot_rag_endpoint()
     {
         $response = $this->get('/api/docs/openapi.json');

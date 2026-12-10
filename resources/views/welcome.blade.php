@@ -858,7 +858,7 @@
               <span data-i18n="copilot_title">Thien's RAG AI Copilot</span>
               <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             </div>
-            <div class="text-xs font-mono text-sky-300" data-i18n="copilot_sub">Grounded in verified UTH &amp; CV corpus</div>
+            <div class="text-xs font-mono text-sky-300" data-i18n="copilot_sub">Hybrid Vector RAG + Gemini AI</div>
           </div>
         </div>
         <button type="button" onclick="toggleCopilot()" aria-label="{{ $isVi ? 'Đóng trợ lý AI' : 'Close AI Copilot' }}" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-200">
@@ -869,7 +869,7 @@
       {{-- Messages Container --}}
       <div id="copilotMessages" class="p-4 flex-1 min-h-[160px] max-h-[260px] overflow-y-auto space-y-3 bg-slate-50/70 dark:bg-slate-950/60 text-xs">
         <div class="p-3 rounded-2xl rounded-tl-sm bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-200 leading-relaxed shadow-sm" data-i18n="copilot_welcome">
-          Hi recruiter! Ask any question or click a prompt below — I retrieve live Portfolio DB records via Hybrid Vector/BM25 and answer via real LLM with citations.
+          Hi! Ask about Ho Thanh Thien's portfolio (grounded in live Vector DB with citations), or ask any general knowledge question answered directly via Gemini API.
         </div>
       </div>
 

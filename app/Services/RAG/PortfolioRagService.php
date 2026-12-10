@@ -11,12 +11,29 @@ use Throwable;
 /**
  * Retrieval-Augmented Generation (RAG) orchestrator for the portfolio AI Copilot.
  * Combines semantic vector cosine similarity (when embedding APIs are available)
- * with UTF-8 / Vietnamese-folded BM25 lexical ranking, then invokes the active
- * configured LLM provider (`AIProviderFactory`) grounded strictly in top-K DB chunks.
+ * with UTF-8 / Vietnamese-folded BM25 lexical ranking, grounding portfolio queries
+ * in top-K DB chunks while routing out-of-database / general knowledge questions
+ * cleanly to the Gemini API.
  */
 class PortfolioRagService
 {
     private const TOP_K = 5;
+
+    private const GENERAL_MARKER_REGEX = '/^\s*\*{0,2}\[\[\s*GENERAL_GEMINI\s*\]\]\*{0,2}\s*/iu';
+
+    /**
+     * Keywords indicating the user is asking about Ho Thanh Thien's portfolio/profile.
+     */
+    private const PORTFOLIO_INTENT_TERMS = [
+        'thien', 'ho thanh', 'hothanhthien', 'portfolio', 'resume', 'cv',
+        'uth', 'gpa', 'tourest', 'enmasys', 'aipower', 'laundry', 'giat ui',
+        'recruiter', 'nha tuyen dung', 'ung vien', 'candidate', 'tuyen dung',
+        'phong van', 'interview', 'kinh nghiem', 'experience', 'du an', 'project',
+        'bang cap', 'chung chi', 'certificate', 'hoc van', 'education', 'lien he',
+        'contact', 'email', 'so dien thoai', 'phone', 'github', 'linkedin',
+        'brochure', 'giai thuong', 'award', 'ky nang', 'tech stack', 'blog',
+        'bai viet', 'anh ay', 'ban ay', 'tac gia',
+    ];
 
     /**
      * Vietnamese & English stopwords excluded from lexical keyword weighting.
@@ -42,17 +59,46 @@ class PortfolioRagService
 
         $chunks = PortfolioCorpusBuilder::buildChunks();
         $provider = $this->resolveActiveProvider();
+        $geminiProvider = $this->resolveGeminiProvider($provider);
 
         // 1. Retrieve Top-K grounded chunks via Hybrid Vector + Lexical BM25
         $retrieval = $this->retrieveTopChunks($cleanQuery, $chunks, $provider);
         $topChunks = $retrieval['chunks'];
         $retrievalMethod = $retrieval['method'];
         $matchScore = $retrieval['match_score'];
-
-        // 2. Generate grounded reply via active LLM provider
         $sources = $this->formatSources($topChunks);
 
-        if ($provider) {
+        $fallbackReason = 'NO_ACTIVE_PROVIDER';
+
+        // 2A. If query is clearly outside the portfolio vector database, answer directly via Gemini API
+        if ($this->isOutOfVectorDatabase($cleanQuery, $topChunks, $retrievalMethod)) {
+            $generalProvider = $geminiProvider ?? $provider;
+            if ($generalProvider) {
+                $directResult = $this->callGeneralLlm($generalProvider, $cleanQuery, $lang, $history);
+                if (!empty($directResult['success']) && !empty($directResult['text'])) {
+                    return [
+                        'success' => true,
+                        'answer' => $this->stripStrayCitations(trim((string) $directResult['text'])),
+                        'mode' => 'llm-general',
+                        'retrieval_method' => $retrievalMethod,
+                        'provider' => $generalProvider->name,
+                        'provider_type' => $generalProvider->provider_type,
+                        'model' => $directResult['model_used'] ?: $generalProvider->model,
+                        'match_score' => $matchScore,
+                        'latency_ms' => $this->elapsedMs($startedAt),
+                        'tokens' => [
+                            'prompt' => (int) ($directResult['prompt_tokens'] ?? 0),
+                            'completion' => (int) ($directResult['completion_tokens'] ?? 0),
+                            'total' => (int) ($directResult['total_tokens'] ?? 0),
+                        ],
+                        'sources' => [],
+                    ];
+                }
+
+                $fallbackReason = (string) ($directResult['error_code'] ?? 'LLM_UNAVAILABLE');
+            }
+        } elseif ($provider) {
+            // 2B. Generate portfolio-grounded reply (or general Gemini answer if chunks do not cover the question)
             try {
                 $adapter = AIProviderFactory::make($provider);
                 $prompts = $this->buildGroundedPrompts($cleanQuery, $topChunks, $lang, $history);
@@ -62,14 +108,54 @@ class PortfolioRagService
                     $prompts['system'],
                     $prompts['user'],
                     null,
-                    750,
+                    800,
                     0.3
                 );
 
                 if (!empty($llmResult['success']) && !empty($llmResult['text'])) {
+                    $rawText = trim((string) $llmResult['text']);
+                    $generalAnswer = $this->extractGeneralGeminiAnswer($rawText);
+
+                    if ($generalAnswer === null && $this->isImplicitGeneralAnswer($cleanQuery, $rawText)) {
+                        $generalAnswer = $this->stripStrayCitations($rawText);
+                    }
+
+                    if ($generalAnswer !== null) {
+                        $usedProvider = $provider;
+                        $usedResult = $llmResult;
+
+                        // If primary provider was not Gemini, prefer Gemini API for out-of-DB general knowledge answers
+                        if ($provider->provider_type !== 'gemini' && $geminiProvider !== null) {
+                            $geminiGeneral = $this->callGeneralLlm($geminiProvider, $cleanQuery, $lang, $history);
+                            if (!empty($geminiGeneral['success']) && !empty($geminiGeneral['text'])) {
+                                $usedProvider = $geminiProvider;
+                                $usedResult = $geminiGeneral;
+                                $generalAnswer = $this->stripStrayCitations(trim((string) $geminiGeneral['text']));
+                            }
+                        }
+
+                        return [
+                            'success' => true,
+                            'answer' => $generalAnswer,
+                            'mode' => 'llm-general',
+                            'retrieval_method' => $retrievalMethod,
+                            'provider' => $usedProvider->name,
+                            'provider_type' => $usedProvider->provider_type,
+                            'model' => $usedResult['model_used'] ?: $usedProvider->model,
+                            'match_score' => $matchScore,
+                            'latency_ms' => $this->elapsedMs($startedAt),
+                            'tokens' => [
+                                'prompt' => (int) ($usedResult['prompt_tokens'] ?? 0),
+                                'completion' => (int) ($usedResult['completion_tokens'] ?? 0),
+                                'total' => (int) ($usedResult['total_tokens'] ?? 0),
+                            ],
+                            'sources' => [],
+                        ];
+                    }
+
                     return [
                         'success' => true,
-                        'answer' => trim((string) $llmResult['text']),
+                        'answer' => $rawText,
                         'mode' => 'llm-rag',
                         'retrieval_method' => $retrievalMethod,
                         'provider' => $provider->name,
@@ -90,8 +176,6 @@ class PortfolioRagService
             } catch (Throwable $e) {
                 $fallbackReason = 'LLM_RUNTIME_FALLBACK';
             }
-        } else {
-            $fallbackReason = 'NO_ACTIVE_PROVIDER';
         }
 
         // 3. Honest retrieval-backed synthesis if LLM is not configured or temporarily unavailable
@@ -120,6 +204,93 @@ class PortfolioRagService
             ->orderByDesc('is_default')
             ->orderBy('id')
             ->first();
+    }
+
+    /**
+     * Resolve an active Google Gemini provider for general out-of-vector-DB Q&A.
+     */
+    protected function resolveGeminiProvider(?AiProvider $primaryProvider = null): ?AiProvider
+    {
+        if ($primaryProvider && $primaryProvider->provider_type === 'gemini') {
+            return $primaryProvider;
+        }
+
+        return AiProvider::where('is_active', true)
+            ->where('provider_type', 'gemini')
+            ->orderByDesc('is_default')
+            ->orderBy('id')
+            ->first();
+    }
+
+    /**
+     * Determine whether retrieved vector/BM25 results clearly do not cover the query.
+     *
+     * @param  array<int, array<string, mixed>>  $topChunks
+     */
+    protected function isOutOfVectorDatabase(string $query, array $topChunks, string $retrievalMethod): bool
+    {
+        if (empty($topChunks)) {
+            return true;
+        }
+
+        if ($this->hasPortfolioIntent($query)) {
+            return false;
+        }
+
+        $top = $topChunks[0];
+        $topLex = (float) ($top['lexical_score'] ?? 0.0);
+        $topVec = (float) ($top['vector_score'] ?? 0.0);
+
+        if ($retrievalMethod === 'hybrid-vector') {
+            return $topLex < 0.08 && $topVec < 0.65;
+        }
+
+        return $topLex < 0.08;
+    }
+
+    /**
+     * Check if a query explicitly references Ho Thanh Thien or portfolio topics.
+     */
+    protected function hasPortfolioIntent(string $query): bool
+    {
+        $folded = ' ' . preg_replace('/[^a-z0-9]+/', ' ', $this->foldVietnamese(mb_strtolower($query, 'UTF-8'))) . ' ';
+
+        foreach (self::PORTFOLIO_INTENT_TERMS as $term) {
+            if (str_contains($folded, ' ' . $term . ' ')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Invoke the LLM provider directly for general knowledge queries outside the vector DB.
+     *
+     * @param  array<int, array{role: string, text: string}>  $history
+     * @return array<string, mixed>
+     */
+    protected function callGeneralLlm(AiProvider $provider, string $query, string $lang, array $history): array
+    {
+        try {
+            $adapter = AIProviderFactory::make($provider);
+            $prompts = $this->buildGeneralGeminiPrompts($query, $lang, $history);
+
+            return $adapter->generateChatReply(
+                $provider,
+                $prompts['system'],
+                $prompts['user'],
+                null,
+                850,
+                0.5
+            );
+        } catch (Throwable $e) {
+            return [
+                'success' => false,
+                'text' => null,
+                'error_code' => 'LLM_RUNTIME_FALLBACK',
+            ];
+        }
     }
 
     /**
@@ -174,7 +345,7 @@ class PortfolioRagService
     {
         $queryTokens = $this->tokenize($query);
         if (empty($queryTokens)) {
-            return array_fill(0, count($chunks), 0.1);
+            return array_fill(0, count($chunks), 0.0);
         }
 
         $docTokensList = [];
@@ -306,7 +477,8 @@ class PortfolioRagService
     }
 
     /**
-     * Build strict RAG system and user prompts citing retrieved DB chunks `[S1]..[SK]`.
+     * Build hybrid RAG + Gemini general-knowledge prompts citing retrieved DB chunks `[S1]..[SK]`
+     * for portfolio questions, and answering general non-portfolio questions directly via Gemini.
      *
      * @param  array<int, array<string, mixed>>  $topChunks
      * @param  array<int, array{role: string, text: string}>  $history
@@ -315,18 +487,23 @@ class PortfolioRagService
     protected function buildGroundedPrompts(string $query, array $topChunks, string $lang, array $history): array
     {
         $langInstruction = $lang === 'vi'
-            ? 'Reply naturally and concisely in Vietnamese.'
-            : 'Reply naturally and concisely in English.';
+            ? 'Reply naturally, accurately, and concisely in Vietnamese.'
+            : 'Reply naturally, accurately, and concisely in English.';
 
         $system = implode("\n", [
-            "You are Thien's Portfolio RAG AI Assistant helping technical recruiters and engineering managers evaluate Ho Thanh Thien (Hồ Thành Thiện).",
+            "You are Thien's Portfolio RAG & Gemini AI Assistant on Ho Thanh Thien's (Hồ Thành Thiện) portfolio website.",
             $langInstruction,
-            'STRICT GROUNDING RULES:',
-            '1. Answer ONLY using facts explicitly present in the RETRIEVED SOURCES below ([S1], [S2], ...).',
-            '2. Include inline citations like [S1] or [S2] matching the supporting sources you used.',
-            '3. Do NOT fabricate numbers, job titles, skills, dates, or project claims outside the sources.',
-            '4. Keep the response focused (2-5 crisp sentences or short bullet points) directly answering the user question.',
-            '5. If the question cannot be answered from the retrieved sources, honestly say it is not covered in the portfolio records and share hothanhthien119@gmail.com for direct follow-up.',
+            'DECISION & GROUNDING RULES:',
+            '1. PORTFOLIO QUESTIONS (asking about Ho Thanh Thien / Hồ Thành Thiện, his projects, Tourest, Laundry, work experience at AIPower/Enmasys, UTH education/GPA, certificates, awards, skills, blog posts, or contact/hiring):',
+            '   - Answer strictly using facts explicitly present in RETRIEVED SOURCES below ([S1], [S2], ...).',
+            '   - Include individual inline citations like [S1] or [S2] matching the supporting sources you used (never group like [S1, S2, S3]).',
+            '   - NEVER fabricate personal details, numbers, job titles, skills, dates, or project claims about Ho Thanh Thien.',
+            '   - If a specific personal/private detail about Ho Thanh Thien is NOT covered in RETRIEVED SOURCES, honestly say it is not in his portfolio records and share hothanhthien119@gmail.com for direct follow-up.',
+            '2. GENERAL / NON-PORTFOLIO QUESTIONS (questions NOT answered by RETRIEVED SOURCES — such as math like "1+1", definitions like "lập trình là gì", programming concepts, frameworks, general knowledge, or everyday questions):',
+            '   - Do NOT refuse and do NOT say it is missing from the portfolio.',
+            '   - Start your response with the exact prefix [[GENERAL_GEMINI]] followed by a space, then answer directly, accurately, and concisely using your Gemini general knowledge.',
+            '   - Do NOT include any [S1]..[S5] citations when answering with [[GENERAL_GEMINI]].',
+            '3. Keep every response focused and crisp (2-6 sentences or short bullet points).',
         ]);
 
         $contextBlocks = [];
@@ -335,14 +512,7 @@ class PortfolioRagService
             $contextBlocks[] = "[{$ref}] Title: {$chunk['title']} | Type: {$chunk['type']} | URL: {$chunk['url']}\n{$chunk['content']}";
         }
 
-        $historyLines = [];
-        foreach (array_slice($history, -4) as $turn) {
-            $role = ($turn['role'] ?? 'user') === 'assistant' ? 'Assistant' : 'User';
-            $text = trim(strip_tags((string) ($turn['text'] ?? '')));
-            if ($text !== '') {
-                $historyLines[] = "{$role}: " . Str::limit($text, 280);
-            }
-        }
+        $historyLines = $this->formatHistoryLines($history);
 
         $userParts = [
             "RETRIEVED SOURCES:\n" . implode("\n\n", $contextBlocks),
@@ -356,6 +526,110 @@ class PortfolioRagService
             'system' => $system,
             'user' => implode("\n\n---\n\n", $userParts),
         ];
+    }
+
+    /**
+     * Build direct Gemini general-knowledge prompts when a question is outside the vector database.
+     *
+     * @param  array<int, array{role: string, text: string}>  $history
+     * @return array{system: string, user: string}
+     */
+    protected function buildGeneralGeminiPrompts(string $query, string $lang, array $history): array
+    {
+        $langInstruction = $lang === 'vi'
+            ? 'Reply naturally, accurately, and concisely in Vietnamese.'
+            : 'Reply naturally, accurately, and concisely in English.';
+
+        $system = implode("\n", [
+            "You are a helpful, accurate Gemini AI Assistant integrated into Ho Thanh Thien's (Hồ Thành Thiện) portfolio website.",
+            $langInstruction,
+            'RULES:',
+            '1. This question is not stored in the portfolio vector database, so answer directly and accurately using your Gemini general knowledge.',
+            '2. Keep the response clear, structured, and concise (2-6 crisp sentences or short bullet points; answer simple math or factual questions directly).',
+            '3. Do NOT apologize for missing portfolio records, do NOT output [S1]..[S5] citations, and do NOT fabricate personal facts about Ho Thanh Thien.',
+            '4. If the user asks for private personal information about Ho Thanh Thien that cannot be verified, politely suggest contacting hothanhthien119@gmail.com.',
+        ]);
+
+        $historyLines = $this->formatHistoryLines($history);
+        $userParts = [];
+        if (!empty($historyLines)) {
+            $userParts[] = "RECENT CONVERSATION:\n" . implode("\n", $historyLines);
+        }
+        $userParts[] = "CURRENT QUESTION:\n{$query}";
+
+        return [
+            'system' => $system,
+            'user' => implode("\n\n---\n\n", $userParts),
+        ];
+    }
+
+    /**
+     * Extract clean answer text when the LLM tagged its response with `[[GENERAL_GEMINI]]`.
+     */
+    protected function extractGeneralGeminiAnswer(string $rawAnswer): ?string
+    {
+        if (!preg_match(self::GENERAL_MARKER_REGEX, $rawAnswer)) {
+            return null;
+        }
+
+        $cleaned = preg_replace(self::GENERAL_MARKER_REGEX, '', $rawAnswer);
+        $cleaned = $this->stripStrayCitations((string) $cleaned);
+
+        return trim($cleaned);
+    }
+
+    /**
+     * Detect general-knowledge answers when a lightweight model answers outside portfolio scope
+     * without adding any `[S1]..[SK]` citation or referencing portfolio entities.
+     */
+    protected function isImplicitGeneralAnswer(string $query, string $rawAnswer): bool
+    {
+        if ($this->hasPortfolioIntent($query)) {
+            return false;
+        }
+
+        if (preg_match('/(?:\[|【)\s*S\d+/iu', $rawAnswer) === 1) {
+            return false;
+        }
+
+        $foldedAnswer = ' ' . preg_replace('/[^a-z0-9]+/', ' ', $this->foldVietnamese(mb_strtolower($rawAnswer, 'UTF-8'))) . ' ';
+        foreach (['ho thanh thien', 'hothanhthien', 'tourest', 'enmasys', 'aipower', 'uth', 'portfolio'] as $entity) {
+            if (str_contains($foldedAnswer, ' ' . $entity . ' ')) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Remove accidental `[S1]` / `【S1, S2】` source tags from general-knowledge answers.
+     */
+    protected function stripStrayCitations(string $text): string
+    {
+        $clean = preg_replace('/\s*(?:\[|【)\s*S\d+(?:\s*,\s*S\d+)*\s*(?:\]|】)/iu', '', $text);
+
+        return trim((string) $clean);
+    }
+
+    /**
+     * Format the most recent conversation turns for prompt context.
+     *
+     * @param  array<int, array{role: string, text: string}>  $history
+     * @return array<int, string>
+     */
+    protected function formatHistoryLines(array $history): array
+    {
+        $historyLines = [];
+        foreach (array_slice($history, -4) as $turn) {
+            $role = ($turn['role'] ?? 'user') === 'assistant' ? 'Assistant' : 'User';
+            $text = trim(strip_tags((string) ($turn['text'] ?? '')));
+            if ($text !== '') {
+                $historyLines[] = "{$role}: " . Str::limit($text, 280);
+            }
+        }
+
+        return $historyLines;
     }
 
     /**

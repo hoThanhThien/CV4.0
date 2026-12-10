@@ -890,7 +890,7 @@ HTML, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
                                             'properties' => [
                                                 'success' => ['type' => 'boolean', 'example' => true],
                                                 'answer' => ['type' => 'string'],
-                                                'mode' => ['type' => 'string', 'enum' => ['llm-rag', 'retrieval-fallback']],
+                                                'mode' => ['type' => 'string', 'enum' => ['llm-rag', 'llm-general', 'retrieval-fallback']],
                                                 'retrieval_method' => ['type' => 'string', 'enum' => ['hybrid-vector', 'bm25-lexical']],
                                                 'model' => ['type' => 'string', 'nullable' => true],
                                                 'match_score' => ['type' => 'number'],

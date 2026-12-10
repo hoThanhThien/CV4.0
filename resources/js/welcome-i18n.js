@@ -73,9 +73,9 @@ export const WELCOME_I18N = {
     post3_title: 'Mastering React Hooks & State Management',
     post3_desc: 'Learn how to utilize React Hooks effectively for scalable state management and functional components.',
     copilot_title: "Thien's RAG AI Copilot",
-    copilot_sub: 'Live Hybrid Vector + LLM Assistant',
-    copilot_welcome: "Hi recruiter! Ask any question or click a prompt below — I retrieve live Portfolio DB records via Hybrid Vector/BM25 and answer via real LLM with citations.",
-    copilot_placeholder: 'Ask about GPA, RAG AI, Enmasys...',
+    copilot_sub: 'Hybrid Vector RAG + Gemini AI',
+    copilot_welcome: "Hi! Ask about Ho Thanh Thien's portfolio (grounded in live Vector DB with citations), or ask any general knowledge question answered directly via Gemini API.",
+    copilot_placeholder: 'Ask about GPA, RAG AI, or anything...',
     copilot_btn: "Ask Thien's RAG AI"
   },
   vi: {
@@ -152,9 +152,9 @@ export const WELCOME_I18N = {
     post3_title: 'Làm chủ React Hooks & Quản lý Trạng thái Hệ thống',
     post3_desc: 'Áp dụng Custom Hooks, Context và mô hình component hàm tối ưu hiệu năng cho ứng dụng React/Next.js.',
     copilot_title: 'Trợ lý RAG AI của Thiện',
-    copilot_sub: 'Truy xuất Hybrid Vector + LLM thật từ DB',
-    copilot_welcome: 'Chào nhà tuyển dụng! Hãy hỏi bất kỳ câu nào hoặc bấm gợi ý bên dưới — tôi truy xuất trực tiếp từ cơ sở dữ liệu Portfolio (Hybrid Vector/BM25) và trả lời qua LLM thật kèm trích dẫn nguồn.',
-    copilot_placeholder: 'Hỏi về GPA UTH, RAG AI, Enmasys...',
+    copilot_sub: 'Hybrid Vector RAG + Gemini AI',
+    copilot_welcome: 'Xin chào! Hãy hỏi về hồ sơ, dự án, kỹ năng của Thiện (truy xuất từ Vector DB kèm trích dẫn nguồn), hoặc hỏi bất kỳ kiến thức chung nào — tôi sẽ dùng Gemini API để trả lời trực tiếp.',
+    copilot_placeholder: 'Hỏi về GPA UTH, RAG AI hoặc bất cứ gì...',
     copilot_btn: 'Hỏi Trợ lý RAG AI'
   }
 };
