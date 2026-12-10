@@ -13,7 +13,8 @@ const SKILLS_CSS = `
 .grid-flip-front,.grid-flip-back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:1rem;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
 .grid-flip-front{transform:rotateY(0deg) translateZ(1px);-webkit-transform:rotateY(0deg) translateZ(1px);z-index:2;pointer-events:auto}
 .grid-flip-back{transform:rotateY(180deg) translateZ(1px);-webkit-transform:rotateY(180deg) translateZ(1px);z-index:1;pointer-events:none}
-.grid-flip-front .flip-depth-pop,.grid-flip-back .flip-depth-pop{transform:translateZ(24px);-webkit-transform:translateZ(24px)}
+.grid-flip-front .flip-depth-pop,.grid-flip-back .flip-depth-pop{transform:translateZ(24px);-webkit-transform:translateZ(24px);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.grid-flip-front *,.grid-flip-back *{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .skill-grid-item.is-flipped .grid-flip-front{pointer-events:none}
 .skill-grid-item.is-flipped .grid-flip-back{pointer-events:auto}
 @media (hover:hover) and (pointer:fine){.skill-grid-wrap:not(.is-touch-input) .skill-grid-item:hover .grid-flip-front{pointer-events:none}.skill-grid-wrap:not(.is-touch-input) .skill-grid-item:hover .grid-flip-back{pointer-events:auto}}
@@ -291,7 +292,7 @@ export function createSkillsController({
 
       card.innerHTML = `
         <div class="grid-flip-inner">
-          <div class="grid-flip-front bg-white dark:bg-slate-950/90 border border-slate-200/80 dark:border-slate-800 hover:border-sky-300 dark:hover:border-sky-500/50 p-4 flex flex-col justify-between shadow-sm">
+          <div class="grid-flip-front bg-white dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 hover:border-sky-300 dark:hover:border-sky-500/50 p-4 flex flex-col justify-between shadow-sm">
             <div class="flex items-start justify-between relative z-10 flip-depth-pop">
               <div class="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-center text-2xl shadow-sm spin-icon-target">
                 ${renderSkillIcon(item, 'grid')}

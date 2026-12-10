@@ -87,46 +87,24 @@
         <span class="hidden sm:inline whitespace-nowrap" data-i18n="brand_name">{{ $isVi ? 'Hồ Thành Thiện' : 'Ho Thanh Thien' }}</span>
       </a>
 
-      {{-- Center: Inlaid Segmented Pill Navigation Track --}}
-      @if($isHomeNav)
-        <nav id="pearlDesktopNav" aria-label="Primary Navigation" class="hidden lg:flex items-center gap-0.5 p-1 rounded-full bg-slate-900/[0.04] dark:bg-white/[0.045] border border-slate-900/[0.05] dark:border-white/[0.06] text-[13px] font-medium">
-          <a href="#skills" data-scroll-target="skills" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap" data-i18n="nav_skills">
-            {{ $isVi ? 'Kỹ năng' : 'Tech Stack' }}
-          </a>
-          <a href="#projects" data-scroll-target="projects" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap" data-i18n="nav_projects">
-            {{ $isVi ? 'Dự án Nổi bật' : 'Selected Work' }}
-          </a>
-          <a href="#credentials" data-scroll-target="credentials" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap" data-i18n="nav_credentials">
-            {{ $isVi ? 'Bằng cấp & PDF' : 'Credentials' }}
-          </a>
-          <a href="#blog" data-scroll-target="blog" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap" data-i18n="nav_blog">
-            {{ $isVi ? 'Blog Kỹ thuật' : 'Engineering Blog' }}
-          </a>
-          <span class="w-px h-4 bg-slate-900/10 dark:bg-white/15 mx-1 flex-shrink-0" aria-hidden="true"></span>
-          <a href="{{ route('about') }}" class="pearl-nav-link inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap group">
-            <span data-i18n="nav_about">{{ $isVi ? 'Giới thiệu' : 'About' }}</span>
-            <i data-lucide="arrow-up-right" class="w-3 h-3 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all"></i>
-          </a>
-        </nav>
-      @else
-        <nav id="pearlDesktopNav" aria-label="Primary Navigation" class="hidden lg:flex items-center gap-0.5 p-1 rounded-full bg-slate-900/[0.04] dark:bg-white/[0.045] border border-slate-900/[0.05] dark:border-white/[0.06] text-[13px] font-medium">
-          <a href="{{ route('about') }}" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap {{ $activeNav === 'about' ? 'is-active' : '' }}" data-i18n="nav_about">
-            {{ $isVi ? 'Giới thiệu' : 'About' }}
-          </a>
-          <a href="{{ route('projects.index') }}" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap {{ $activeNav === 'projects' ? 'is-active' : '' }}" data-i18n="nav_all_projects">
-            {{ $isVi ? 'Kho Dự án' : 'Projects' }}
-          </a>
-          <a href="{{ route('certificates') }}" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap {{ $activeNav === 'credentials' ? 'is-active' : '' }}" data-i18n="nav_credentials">
-            {{ $isVi ? 'Bằng cấp & PDF' : 'Credentials' }}
-          </a>
-          <a href="{{ route('blog.index') }}" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap {{ $activeNav === 'blog' ? 'is-active' : '' }}" data-i18n="nav_blog">
-            {{ $isVi ? 'Blog Kỹ thuật' : 'Engineering Blog' }}
-          </a>
-          <a href="{{ route('home') }}#skills" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap" data-i18n="nav_skills">
-            {{ $isVi ? 'Kỹ năng' : 'Tech Stack' }}
-          </a>
-        </nav>
-      @endif
+      {{-- Center: Unified Segmented Pill Navigation Track (100% Identical Order & Style Across All Pages) --}}
+      <nav id="pearlDesktopNav" aria-label="Primary Navigation" class="hidden lg:flex items-center gap-0.5 p-1 rounded-full bg-slate-900/[0.04] dark:bg-white/[0.045] border border-slate-900/[0.05] dark:border-white/[0.06] text-[13px] font-medium">
+        <a href="{{ $isHomeNav ? '#skills' : route('home') . '#skills' }}" @if($isHomeNav) data-scroll-target="skills" @endif class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap" data-i18n="nav_skills">
+          {{ $isVi ? 'Kỹ năng' : 'Tech Stack' }}
+        </a>
+        <a href="{{ $isHomeNav ? '#projects' : route('projects.index') }}" @if($isHomeNav) data-scroll-target="projects" @endif class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap {{ !$isHomeNav && $activeNav === 'projects' ? 'is-active' : '' }}" data-i18n="nav_projects">
+          {{ $isVi ? 'Dự án' : 'Projects' }}
+        </a>
+        <a href="{{ $isHomeNav ? '#credentials' : route('certificates') }}" @if($isHomeNav) data-scroll-target="credentials" @endif class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap {{ !$isHomeNav && $activeNav === 'credentials' ? 'is-active' : '' }}" data-i18n="nav_credentials">
+          {{ $isVi ? 'Bằng cấp & PDF' : 'Credentials' }}
+        </a>
+        <a href="{{ $isHomeNav ? '#blog' : route('blog.index') }}" @if($isHomeNav) data-scroll-target="blog" @endif class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap {{ !$isHomeNav && $activeNav === 'blog' ? 'is-active' : '' }}" data-i18n="nav_blog">
+          {{ $isVi ? 'Blog Kỹ thuật' : 'Engineering Blog' }}
+        </a>
+        <a href="{{ route('about') }}" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap {{ !$isHomeNav && $activeNav === 'about' ? 'is-active' : '' }}" data-i18n="nav_about">
+          {{ $isVi ? 'Giới thiệu' : 'About' }}
+        </a>
+      </nav>
 
       {{-- Right Controls: Segmented EN/VI Pill + Circular Glass Theme Icon + Sleek CTA Pill --}}
       <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
@@ -154,22 +132,13 @@
 
     </div>
 
-    {{-- Detached Floating Mobile & Tablet Glass Navigation Sheet --}}
+    {{-- Detached Floating Mobile & Tablet Glass Navigation Sheet (Unified Order Across All Pages) --}}
     <div id="mobileMenuPanel" class="hidden lg:hidden pointer-events-auto max-w-7xl mx-auto mt-2 rounded-2xl frosted-glass border border-slate-900/[0.08] dark:border-white/[0.10] shadow-xl p-3 space-y-1 text-sm font-medium text-slate-700 dark:text-slate-200">
-      @if($isHomeNav)
-        <a href="#skills" onclick="closeMobileMenu()" class="block px-3.5 py-2.5 rounded-xl hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06] transition-colors" data-i18n="nav_skills">{{ $isVi ? 'Kỹ năng' : 'Tech Stack' }}</a>
-        <a href="#projects" onclick="closeMobileMenu()" class="block px-3.5 py-2.5 rounded-xl hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06] transition-colors" data-i18n="nav_projects">{{ $isVi ? 'Dự án Nổi bật' : 'Selected Work' }}</a>
-        <a href="#credentials" onclick="closeMobileMenu()" class="block px-3.5 py-2.5 rounded-xl hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06] transition-colors" data-i18n="nav_credentials">{{ $isVi ? 'Bằng cấp & PDF' : 'Credentials' }}</a>
-        <a href="#blog" onclick="closeMobileMenu()" class="block px-3.5 py-2.5 rounded-xl hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06] transition-colors" data-i18n="nav_blog">{{ $isVi ? 'Blog Kỹ thuật' : 'Engineering Blog' }}</a>
-        <a href="{{ route('about') }}" class="block px-3.5 py-2.5 rounded-xl hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06] transition-colors" data-i18n="nav_about">{{ $isVi ? 'Giới thiệu' : 'About' }}</a>
-        <a href="{{ route('projects.index') }}" class="block px-3.5 py-2.5 rounded-xl hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06] transition-colors" data-i18n="nav_all_projects">{{ $isVi ? 'Kho Dự án' : 'Archive' }}</a>
-      @else
-        <a href="{{ route('about') }}" class="block px-3.5 py-2.5 rounded-xl transition-colors {{ $activeNav === 'about' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06]' }}" data-i18n="nav_about">{{ $isVi ? 'Giới thiệu' : 'About' }}</a>
-        <a href="{{ route('projects.index') }}" class="block px-3.5 py-2.5 rounded-xl transition-colors {{ $activeNav === 'projects' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06]' }}" data-i18n="nav_all_projects">{{ $isVi ? 'Kho Dự án' : 'Projects' }}</a>
-        <a href="{{ route('certificates') }}" class="block px-3.5 py-2.5 rounded-xl transition-colors {{ $activeNav === 'credentials' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06]' }}" data-i18n="nav_credentials">{{ $isVi ? 'Bằng cấp & PDF' : 'Credentials' }}</a>
-        <a href="{{ route('blog.index') }}" class="block px-3.5 py-2.5 rounded-xl transition-colors {{ $activeNav === 'blog' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06]' }}" data-i18n="nav_blog">{{ $isVi ? 'Blog Kỹ thuật' : 'Engineering Blog' }}</a>
-        <a href="{{ route('home') }}#skills" class="block px-3.5 py-2.5 rounded-xl hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06] transition-colors" data-i18n="nav_skills">{{ $isVi ? 'Kỹ năng' : 'Tech Stack' }}</a>
-      @endif
+      <a href="{{ $isHomeNav ? '#skills' : route('home') . '#skills' }}" onclick="closeMobileMenu()" class="block px-3.5 py-2.5 rounded-xl hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06] transition-colors" data-i18n="nav_skills">{{ $isVi ? 'Kỹ năng' : 'Tech Stack' }}</a>
+      <a href="{{ $isHomeNav ? '#projects' : route('projects.index') }}" onclick="closeMobileMenu()" class="block px-3.5 py-2.5 rounded-xl transition-colors {{ !$isHomeNav && $activeNav === 'projects' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06]' }}" data-i18n="nav_projects">{{ $isVi ? 'Dự án' : 'Projects' }}</a>
+      <a href="{{ $isHomeNav ? '#credentials' : route('certificates') }}" onclick="closeMobileMenu()" class="block px-3.5 py-2.5 rounded-xl transition-colors {{ !$isHomeNav && $activeNav === 'credentials' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06]' }}" data-i18n="nav_credentials">{{ $isVi ? 'Bằng cấp & PDF' : 'Credentials' }}</a>
+      <a href="{{ $isHomeNav ? '#blog' : route('blog.index') }}" onclick="closeMobileMenu()" class="block px-3.5 py-2.5 rounded-xl transition-colors {{ !$isHomeNav && $activeNav === 'blog' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06]' }}" data-i18n="nav_blog">{{ $isVi ? 'Blog Kỹ thuật' : 'Engineering Blog' }}</a>
+      <a href="{{ route('about') }}" onclick="closeMobileMenu()" class="block px-3.5 py-2.5 rounded-xl transition-colors {{ !$isHomeNav && $activeNav === 'about' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06]' }}" data-i18n="nav_about">{{ $isVi ? 'Giới thiệu' : 'About' }}</a>
       <div class="pt-2 mt-1 border-t border-slate-200/70 dark:border-slate-800/80">
         <a href="{{ route('contact') }}" @if($activeNav === 'contact') aria-current="page" @endif class="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl {{ $activeNav === 'contact' ? 'bg-sky-700 text-white' : 'bg-slate-950 dark:bg-sky-500 text-white' }} font-semibold text-xs shadow-sm" data-i18n="nav_hire">
           {{ $isVi ? 'Liên hệ ngay' : 'Hire Me' }}
@@ -382,7 +351,7 @@
       en: {
         brand_name: 'Ho Thanh Thien',
         nav_about: 'About',
-        nav_projects: 'Selected Work',
+        nav_projects: 'Projects',
         nav_skills: 'Tech Stack',
         nav_credentials: 'Credentials',
         nav_blog: 'Engineering Blog',
@@ -396,11 +365,11 @@
       vi: {
         brand_name: 'Hồ Thành Thiện',
         nav_about: 'Giới thiệu',
-        nav_projects: 'Dự án Nổi bật',
+        nav_projects: 'Dự án',
         nav_skills: 'Kỹ năng',
         nav_credentials: 'Bằng cấp & PDF',
         nav_blog: 'Blog Kỹ thuật',
-        nav_all_projects: 'Kho Dự án',
+        nav_all_projects: 'Dự án',
         nav_hire: 'Liên hệ ngay',
         breadcrumb_home: 'Trang chủ',
         btn_back_home: 'Trang chủ',

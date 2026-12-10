@@ -55,15 +55,17 @@ try {
     if (!$useLiveDb) {
         $console->call('migrate', ['--force' => true]);
         $console->call('db:seed', ['--force' => true]);
+        $console->call('db:seed', ['--class' => 'DemoContentSeeder', '--force' => true]);
     }
 
-    $admin = App\Models\User::first();
-    if (!$admin) {
+    $admin = App\Models\User::admins()->first();
+    if (!$admin && !$useLiveDb) {
         $admin = App\Models\User::create([
             'name' => 'CI Admin',
             'email' => 'ci-admin@portfolio.test',
             'password' => Illuminate\Support\Facades\Hash::make('CiSecret123!'),
         ]);
+        $admin->forceFill(['role' => App\Models\User::ROLE_ADMIN])->save();
     }
 
     $publicRoutes = [

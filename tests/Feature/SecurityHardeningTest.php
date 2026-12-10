@@ -72,26 +72,31 @@ class SecurityHardeningTest extends TestCase
             $this->get('/setup-db')->assertStatus(404);
             $this->get('/setup-storage')->assertStatus(404);
 
-            // Guest cannot call internal admin POST setup routes
-            $this->post('/admin/ops/migrate')->assertRedirect('/admin/login');
-            $this->post('/admin/ops/storage-link')->assertRedirect('/admin/login');
+            // Missing CSRF token on POST in production must be blocked with 419
+            $this->post('/admin/ops/migrate')->assertStatus(419);
+
+            // Guest with valid CSRF token cannot call internal admin POST setup routes
+            $csrf = ['_token' => 'sec-test-csrf-token'];
+            $this->withSession($csrf)->post('/admin/ops/migrate', $csrf)->assertRedirect('/admin/login');
+            $this->withSession($csrf)->post('/admin/ops/storage-link', $csrf)->assertRedirect('/admin/login');
 
             // Regular user gets 403 on internal admin POST setup routes
             $regularUser = User::factory()->create();
-            $this->actingAs($regularUser)->post('/admin/ops/migrate')->assertStatus(403);
-            $this->actingAs($regularUser)->post('/admin/ops/storage-link')->assertStatus(403);
+            $this->actingAs($regularUser)->withSession($csrf)->post('/admin/ops/migrate', $csrf)->assertStatus(403);
+            $this->actingAs($regularUser)->withSession($csrf)->post('/admin/ops/storage-link', $csrf)->assertStatus(403);
 
             // Admin in production gets 404 while OPS_ALLOW_WEB_SETUP=false (CLI deploy preferred)
             $admin = User::factory()->admin()->create();
-            $this->actingAs($admin)->post('/admin/ops/migrate')->assertStatus(404);
+            $this->actingAs($admin)->withSession($csrf)->post('/admin/ops/migrate', $csrf)->assertStatus(404);
 
             // GET method is never allowed on state-changing admin ops endpoint
             $this->actingAs($admin)->get('/admin/ops/migrate')->assertStatus(405);
 
-            // Explicit opt-in + Admin POST works cleanly
+            // Explicit opt-in + Admin POST + CSRF works cleanly
             config(['services.ops.allow_web_setup' => true]);
             $this->actingAs($admin)
-                 ->post('/admin/ops/migrate')
+                 ->withSession($csrf)
+                 ->post('/admin/ops/migrate', $csrf)
                  ->assertStatus(200)
                  ->assertJsonPath('status', 'ok');
         } finally {
@@ -123,6 +128,7 @@ class SecurityHardeningTest extends TestCase
         $this->actingAs($regularUser)->get('/admin/projects')->assertStatus(403);
 
         // Regular user cannot sign into /admin/login
+        auth()->logout();
         $this->post('/admin/login', [
             'email' => $regularUser->email,
             'password' => 'UserPass123!',
@@ -132,6 +138,7 @@ class SecurityHardeningTest extends TestCase
         $this->actingAs($admin)->get('/admin')->assertStatus(200);
 
         // 4. API RBAC: Regular user Sanctum token gets 403 on write endpoints & cannot see drafts
+        auth()->logout();
         $draft = BlogPost::create([
             'title' => 'Internal Draft Post',
             'slug' => 'internal-draft-post',
@@ -151,6 +158,7 @@ class SecurityHardeningTest extends TestCase
         $this->getJson('/api/v1/blog/' . $draft->slug, $userHeaders)->assertStatus(404);
 
         // Admin Sanctum token succeeds on write endpoints & can inspect draft
+        $this->app['auth']->forgetGuards();
         $adminToken = $admin->createToken('admin-token')->plainTextToken;
         $adminHeaders = ['Authorization' => 'Bearer ' . $adminToken];
 
@@ -208,6 +216,7 @@ class SecurityHardeningTest extends TestCase
         $this->get('/storage/' . $cert->file_path)->assertStatus(404);
 
         // 4. Guest accessing private download -> redirected to login
+        auth()->logout();
         $downloadUrl = route('admin.certificates.download', $cert->id);
         $this->get($downloadUrl)->assertRedirect('/admin/login');
 
@@ -287,7 +296,11 @@ class SecurityHardeningTest extends TestCase
                 ->with('migrate', ['--force' => true])
                 ->andThrow(new \RuntimeException('SQLSTATE[HY000]: mysql://root:TopSecretDbPass99@10.0.0.5/prod_db failed at /home/secret/app.php'));
 
-            $resp = $this->actingAs($admin)->postJson('/admin/ops/migrate');
+            $csrf = ['_token' => 'ops-ex-csrf-token'];
+            $resp = $this->actingAs($admin)
+                ->withSession($csrf)
+                ->withHeaders(['X-CSRF-TOKEN' => $csrf['_token']])
+                ->postJson('/admin/ops/migrate');
             $resp->assertStatus(500)
                 ->assertJsonPath('status', 'error')
                 ->assertJsonPath('message', 'Migration failed.');
