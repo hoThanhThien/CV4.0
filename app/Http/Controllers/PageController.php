@@ -11,9 +11,10 @@ class PageController extends Controller
     public function about()
     {
         $skills = PortfolioCache::rememberSkills()->groupBy('category');
+        $skillCategories = PortfolioCache::rememberSkillCategories();
         $experiences = PortfolioCache::rememberExperiences();
         $certificates = PortfolioCache::rememberFeaturedCertificates();
-        return view('pages.about', compact('skills', 'experiences', 'certificates'));
+        return view('pages.about', compact('skills', 'skillCategories', 'experiences', 'certificates'));
     }
 
     public function certificates(Request $request)

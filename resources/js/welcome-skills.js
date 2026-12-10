@@ -8,7 +8,7 @@ const SKILLS_CSS = `
 .skill-grid-item.is-exiting{opacity:0 !important;transform:rotateY(90deg) scale(.65) !important;animation:none !important}
 .skill-grid-item.is-animating .spin-icon-target{animation:iconSpin360 .8s cubic-bezier(.34,1.56,.64,1) forwards;animation-delay:calc(var(--index,0) * 55ms)}
 .grid-flip-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .68s cubic-bezier(.16,1,.3,1);cursor:pointer;will-change:transform}
-@media (hover:hover) and (pointer:fine){#skillGridModeWrap:not(.is-touch-input) .skill-grid-item:hover .grid-flip-inner{transform:rotateY(180deg)}}
+@media (hover:hover) and (pointer:fine){.skill-grid-wrap:not(.is-touch-input) .skill-grid-item:hover .grid-flip-inner{transform:rotateY(180deg)}}
 .skill-grid-item.is-flipped .grid-flip-inner{transform:rotateY(180deg)}
 .grid-flip-front,.grid-flip-back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:1rem;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
 .grid-flip-front{transform:rotateY(0deg) translateZ(1px);-webkit-transform:rotateY(0deg) translateZ(1px);z-index:2;pointer-events:auto}
@@ -16,7 +16,7 @@ const SKILLS_CSS = `
 .grid-flip-front .flip-depth-pop,.grid-flip-back .flip-depth-pop{transform:translateZ(24px);-webkit-transform:translateZ(24px)}
 .skill-grid-item.is-flipped .grid-flip-front{pointer-events:none}
 .skill-grid-item.is-flipped .grid-flip-back{pointer-events:auto}
-@media (hover:hover) and (pointer:fine){#skillGridModeWrap:not(.is-touch-input) .skill-grid-item:hover .grid-flip-front{pointer-events:none}#skillGridModeWrap:not(.is-touch-input) .skill-grid-item:hover .grid-flip-back{pointer-events:auto}}
+@media (hover:hover) and (pointer:fine){.skill-grid-wrap:not(.is-touch-input) .skill-grid-item:hover .grid-flip-front{pointer-events:none}.skill-grid-wrap:not(.is-touch-input) .skill-grid-item:hover .grid-flip-back{pointer-events:auto}}
 
 /* True 3D Gyroscopic Sphere Stage */
 .orbit-3d-viewport{height:400px;touch-action:pan-y;user-select:none;-webkit-user-select:none;perspective:900px}
@@ -47,6 +47,35 @@ html.dark .orbit-node-3d:hover .orbit-node-pill,html.dark .orbit-node-3d.is-acti
 .replay-spinning svg{animation:spin .6s cubic-bezier(.16,1,.3,1)}
 `;
 
+const DEFAULT_DOM_IDS = {
+  tabs: 'skillCategoryTabs',
+  countMeta: 'activeSkillCountMeta',
+  gridWrap: 'skillGridModeWrap',
+  orbitWrap: 'skillOrbitModeWrap',
+  btnGrid: 'btnModeGrid',
+  btnOrbit: 'btnModeOrbit',
+  btnReplay: 'btnSkillReplay',
+  stageBox: 'orbitStageBox',
+  viewport: 'orbitCanvasViewport',
+  backCanvas: 'orbitBackCanvas',
+  frontCanvas: 'orbitFrontCanvas',
+  coreOrb: 'orbitCoreOrb',
+  floorShadow: 'orbitFloorShadow',
+  nodesStage: 'orbitNodesStage',
+  hubCategory: 'orbitHubCategory',
+  hubCount: 'orbitHubCount',
+  readout: 'orbitRadiusReadout',
+  spinLabel: 'orbitSpinToggleLabel',
+  spinPauseIcon: 'orbitSpinPauseIcon',
+  spinPlayIcon: 'orbitSpinPlayIcon',
+  inspectorIcon: 'inspectorIconBox',
+  inspectorName: 'inspectorSkillName',
+  inspectorDomain: 'inspectorDomain',
+  inspectorScope: 'inspectorScopeVal',
+  inspectorProjectTitle: 'inspectorProjectTitle',
+  inspectorProjectDesc: 'inspectorProjectDesc'
+};
+
 export function injectSkillsStyles() {
   if (document.getElementById('pearl-skills-css')) return;
   const st = document.createElement('style');
@@ -55,9 +84,20 @@ export function injectSkillsStyles() {
   document.head.appendChild(st);
 }
 
-export function createSkillsController({ getLang, escapeHtml, categories, customBrandSvgs, ensureBrandSvgs }) {
+export function createSkillsController({
+  getLang,
+  escapeHtml,
+  categories,
+  customBrandSvgs,
+  ensureBrandSvgs,
+  dom: domOverrides = {},
+  initialMode = 'grid'
+}) {
+  const dom = Object.assign({}, DEFAULT_DOM_IDS, domOverrides);
+  const byId = (key) => document.getElementById(dom[key]);
+
   let currentCategory = 0;
-  let currentMode = 'grid';
+  let currentMode = initialMode;
   let activeOrbitIdx = 0;
   let isManualPaused = false;
   let orbitScene = null;
@@ -87,9 +127,9 @@ export function createSkillsController({ getLang, escapeHtml, categories, custom
 
   function updateOrbitSpinLabel() {
     const lang = getLang();
-    const label = document.getElementById('orbitSpinToggleLabel');
-    const pauseIcon = document.getElementById('orbitSpinPauseIcon');
-    const playIcon = document.getElementById('orbitSpinPlayIcon');
+    const label = byId('spinLabel');
+    const pauseIcon = byId('spinPauseIcon');
+    const playIcon = byId('spinPlayIcon');
     if (pauseIcon) pauseIcon.classList.toggle('hidden', isManualPaused);
     if (playIcon) playIcon.classList.toggle('hidden', !isManualPaused);
     if (label) {
@@ -101,13 +141,13 @@ export function createSkillsController({ getLang, escapeHtml, categories, custom
 
   function ensureOrbitScene() {
     if (orbitScene) return orbitScene;
-    const stageBox = document.getElementById('orbitStageBox');
-    const viewportEl = document.getElementById('orbitCanvasViewport');
-    const backCanvas = document.getElementById('orbitBackCanvas');
-    const frontCanvas = document.getElementById('orbitFrontCanvas');
-    const coreEl = document.getElementById('orbitCoreOrb');
-    const shadowEl = document.getElementById('orbitFloorShadow');
-    const nodesLayer = document.getElementById('orbitNodesStage');
+    const stageBox = byId('stageBox');
+    const viewportEl = byId('viewport');
+    const backCanvas = byId('backCanvas');
+    const frontCanvas = byId('frontCanvas');
+    const coreEl = byId('coreOrb');
+    const shadowEl = byId('floorShadow');
+    const nodesLayer = byId('nodesStage');
     if (!stageBox || !viewportEl || !backCanvas || !frontCanvas || !nodesLayer) return null;
 
     orbitScene = createOrbit3DScene({
@@ -119,7 +159,7 @@ export function createSkillsController({ getLang, escapeHtml, categories, custom
       shadowEl,
       nodesLayer,
       onReadout({ radius, count, pitchDeg, yawDeg, width }) {
-        const readout = document.getElementById('orbitRadiusReadout');
+        const readout = byId('readout');
         if (readout) {
           readout.textContent = width < 380
             ? `R=${radius}px • N=${count}`
@@ -137,26 +177,26 @@ export function createSkillsController({ getLang, escapeHtml, categories, custom
 
   function updateOrbitInspector(item) {
     const lang = getLang();
-    const iconBox = document.getElementById('inspectorIconBox');
+    const iconBox = byId('inspectorIcon');
     if (iconBox) iconBox.innerHTML = renderSkillIcon(item, 'inspector');
-    const nameEl = document.getElementById('inspectorSkillName');
+    const nameEl = byId('inspectorName');
     if (nameEl) nameEl.textContent = item.name;
     const domainTxt = (item.domain && (item.domain[lang] || item.domain.en)) || '';
     const projectTxt = (item.project && (item.project[lang] || item.project.en)) || '';
     const descTxt = (item.desc && (item.desc[lang] || item.desc.en)) || '';
-    const domEl = document.getElementById('inspectorDomain');
+    const domEl = byId('inspectorDomain');
     if (domEl) domEl.textContent = domainTxt;
-    const scopeEl = document.getElementById('inspectorScopeVal');
+    const scopeEl = byId('inspectorScope');
     if (scopeEl) scopeEl.textContent = domainTxt;
-    const titleEl = document.getElementById('inspectorProjectTitle');
+    const titleEl = byId('inspectorProjectTitle');
     if (titleEl) titleEl.textContent = projectTxt;
-    const descEl = document.getElementById('inspectorProjectDesc');
+    const descEl = byId('inspectorProjectDesc');
     if (descEl) descEl.textContent = descTxt;
     if (window.lucide && iconBox) lucide.createIcons({ root: iconBox });
   }
 
   function render3DOrbitWheel(cat, items, animate = true) {
-    const stage = document.getElementById('orbitNodesStage');
+    const stage = byId('nodesStage');
     if (!stage) return;
     const scene = ensureOrbitScene();
     if (!scene) return;
@@ -164,8 +204,8 @@ export function createSkillsController({ getLang, escapeHtml, categories, custom
     const N = items.length;
     const lang = getLang();
 
-    const hubCat = document.getElementById('orbitHubCategory');
-    const hubCount = document.getElementById('orbitHubCount');
+    const hubCat = byId('hubCategory');
+    const hubCount = byId('hubCount');
     if (hubCat) hubCat.textContent = (cat.hubName && (cat.hubName[lang] || cat.hubName.en)) || '';
     if (hubCount) hubCount.textContent = lang === 'vi' ? `${N} Kỹ năng` : `${N} Skills`;
 
@@ -221,8 +261,9 @@ export function createSkillsController({ getLang, escapeHtml, categories, custom
   }
 
   function render3DSpinFlipGrid(items, skipLucide = false) {
-    const wrap = document.getElementById('skillGridModeWrap');
+    const wrap = byId('gridWrap');
     if (!wrap) return;
+    wrap.classList.add('skill-grid-wrap');
     wrap.innerHTML = '';
     if (!wrap.dataset.touchBound) {
       wrap.dataset.touchBound = '1';
@@ -290,7 +331,7 @@ export function createSkillsController({ getLang, escapeHtml, categories, custom
   }
 
   function renderTabs(skipLucide = false) {
-    const container = document.getElementById('skillCategoryTabs');
+    const container = byId('tabs');
     if (!container) return;
     container.innerHTML = '';
     const lang = getLang();
@@ -319,7 +360,7 @@ export function createSkillsController({ getLang, escapeHtml, categories, custom
     const cat = categories[currentCategory];
     if (!cat) return;
     const items = cat.items || [];
-    const metaEl = document.getElementById('activeSkillCountMeta');
+    const metaEl = byId('countMeta');
     if (metaEl) metaEl.textContent = `${items.length} SKILLS`;
 
     if (currentMode === 'grid') {
@@ -333,7 +374,8 @@ export function createSkillsController({ getLang, escapeHtml, categories, custom
   function switchCategoryAnimated(nextIndex) {
     ensureBrandSvgs(() => {
       if (currentMode === 'grid') {
-        const oldCards = document.querySelectorAll('#skillGridModeWrap .skill-grid-item');
+        const gridWrap = byId('gridWrap');
+        const oldCards = gridWrap ? gridWrap.querySelectorAll('.skill-grid-item') : [];
         oldCards.forEach((c) => c.classList.add('is-exiting'));
         setTimeout(() => {
           currentCategory = nextIndex;
@@ -352,10 +394,10 @@ export function createSkillsController({ getLang, escapeHtml, categories, custom
 
   function switchMode(mode, shouldRender = true) {
     currentMode = mode;
-    const btnGrid = document.getElementById('btnModeGrid');
-    const btnOrbit = document.getElementById('btnModeOrbit');
-    const gridWrap = document.getElementById('skillGridModeWrap');
-    const orbitWrap = document.getElementById('skillOrbitModeWrap');
+    const btnGrid = byId('btnGrid');
+    const btnOrbit = byId('btnOrbit');
+    const gridWrap = byId('gridWrap');
+    const orbitWrap = byId('orbitWrap');
     if (!btnGrid || !btnOrbit || !gridWrap || !orbitWrap) return;
 
     if (mode === 'grid') {
@@ -375,7 +417,7 @@ export function createSkillsController({ getLang, escapeHtml, categories, custom
   }
 
   function replay() {
-    const btn = document.getElementById('btnSkillReplay');
+    const btn = byId('btnReplay');
     if (btn) btn.classList.add('replay-spinning');
     if (currentMode === 'orbit' && orbitScene) {
       orbitScene.replay();
@@ -394,6 +436,7 @@ export function createSkillsController({ getLang, escapeHtml, categories, custom
   return {
     hydrate(isInitial = true) {
       injectSkillsStyles();
+      switchMode(currentMode, false);
       renderTabs(isInitial);
       ensureBrandSvgs(() => {
         setTimeout(() => renderView(isInitial), 0);

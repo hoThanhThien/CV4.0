@@ -153,7 +153,7 @@
     {{-- =========================================================================
          SECTION 2: TECHNICAL SKILLS — 3D VORTEX FLIP GRID & 3D ORBIT WHEEL
     ========================================================================= --}}
-    <section id="skills" class="cv-auto-tall space-y-6">
+    <section id="skills" class="cv-auto-tall scroll-mt-24 space-y-6">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div class="space-y-2">
           <div class="font-mono text-xs font-bold tracking-widest uppercase text-sky-700 dark:text-sky-400 flex items-center gap-2">
@@ -195,7 +195,7 @@
           <span id="activeSkillCountMeta" class="text-slate-600 dark:text-slate-400 text-xs">10 SKILLS</span>
         </div>
 
-        <div id="skillGridModeWrap" class="grid grid-cols-1 min-[440px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4 min-h-[320px]">
+        <div id="skillGridModeWrap" class="skill-grid-wrap grid grid-cols-1 min-[440px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4 min-h-[320px]">
         </div>
 
         {{-- CHẾ ĐỘ 2: 3D ORBIT WHEEL + RIGHT INSPECTOR --}}
@@ -308,7 +308,7 @@
     {{-- =========================================================================
          SECTION 3: ASYMMETRIC BENTO GRID (FEATURED PROJECTS & HONORS)
     ========================================================================= --}}
-    <section id="projects" class="cv-auto-tall space-y-6">
+    <section id="projects" class="cv-auto-tall scroll-mt-24 space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div class="space-y-2">
           <div class="font-mono text-xs font-bold tracking-widest uppercase text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
@@ -689,7 +689,7 @@
     {{-- =========================================================================
          SECTION 4: CREDENTIALS & ENGINEERING BLOG (100% SYNCHRONIZED EN/VI)
     ========================================================================= --}}
-    <section id="credentials" class="cv-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
+    <section id="credentials" class="cv-auto scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-8">
 
       {{-- Credentials & Brochure PDF (5 cols) --}}
       <div class="lg:col-span-5 min-w-0 space-y-5">
@@ -783,7 +783,7 @@
       </div>
 
       {{-- Engineering Blog (7 cols) --}}
-      <div id="blog" class="lg:col-span-7 min-w-0 space-y-5">
+      <div id="blog" class="lg:col-span-7 scroll-mt-24 min-w-0 space-y-5">
         <div class="flex items-end justify-between">
           <div class="space-y-1.5">
             <div class="font-mono text-xs font-bold tracking-widest uppercase text-sky-700 dark:text-sky-400" data-i18n="blog_kicker">04 // ENGINEERING JOURNAL</div>

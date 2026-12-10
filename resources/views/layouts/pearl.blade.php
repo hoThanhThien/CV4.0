@@ -73,99 +73,106 @@
   <div class="fixed inset-0 pointer-events-none -z-10 opacity-75 dark:opacity-45" style="background: radial-gradient(520px circle at 8% 8%, rgba(56, 189, 248, 0.16), transparent 65%), radial-gradient(560px circle at 92% 40%, rgba(99, 102, 241, 0.14), transparent 65%), radial-gradient(500px circle at 42% 94%, rgba(16, 185, 129, 0.12), transparent 65%);"></div>
 
   {{-- =========================================================================
-       NAVIGATION HEADER (SYNCHRONIZED PEARL WHITE + DARK MODE TOGGLE)
+       FLOATING ARCHITECTURAL GLASS HEADER (2026 PEARL WHITE & DARK MODE)
   ========================================================================= --}}
-  <header class="sticky top-0 z-50 frosted-glass border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+  <header id="pearlHeader" class="sticky top-2.5 sm:top-4 z-50 px-3 sm:px-6 pointer-events-none">
+    <div id="pearlNavBar" class="pearl-nav-pill pointer-events-auto max-w-7xl mx-auto frosted-glass rounded-2xl lg:rounded-full border border-slate-900/[0.08] dark:border-white/[0.10] shadow-[0_8px_30px_-10px_rgba(15,23,42,0.11)] dark:shadow-[0_14px_38px_-12px_rgba(0,0,0,0.62)] ring-1 ring-inset ring-white/80 dark:ring-white/[0.06] px-2.5 sm:px-3.5 h-14 flex items-center justify-between gap-2 sm:gap-4 transition-all duration-300">
 
-      {{-- Brand Identity --}}
-      <a href="{{ route('home') }}" class="flex items-center gap-2.5 font-display font-extrabold text-lg tracking-tight text-slate-900 dark:text-white group">
-        <span class="w-9 h-9 rounded-xl overflow-hidden bg-gradient-to-br from-sky-500 to-indigo-600 shadow-md shadow-indigo-500/20 ring-1 ring-slate-900/5 dark:ring-white/15 flex-shrink-0 inline-flex items-center justify-center group-hover:scale-105 transition-transform">
-          <img src="{{ asset('images/avatar-sm.webp') }}" width="36" height="36" alt="Ho Thanh Thien Logo" class="w-9 h-9 object-cover">
+      {{-- Left: Brand Identity with Embedded Availability Beacon --}}
+      <a href="{{ route('home') }}" class="flex items-center gap-2.5 pl-0.5 pr-1 font-display font-extrabold text-[15px] tracking-tight text-slate-900 dark:text-white group flex-shrink-0">
+        <span class="relative w-8 h-8 rounded-full p-[1.5px] bg-gradient-to-br from-sky-500 via-indigo-500 to-emerald-400 shadow-sm flex-shrink-0 group-hover:scale-105 transition-transform">
+          <img src="{{ asset('images/avatar-sm.webp') }}" width="32" height="32" alt="Ho Thanh Thien Logo" class="w-full h-full rounded-full object-cover bg-white dark:bg-slate-900">
+          <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-950" title="{{ $isVi ? 'Sẵn sàng hợp tác' : 'Available for Hire' }}"></span>
         </span>
-        <span class="hidden sm:inline" data-i18n="brand_name">{{ $isVi ? 'Hồ Thành Thiện' : 'Ho Thanh Thien' }}</span>
-        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Available for Hire"></span>
+        <span class="hidden sm:inline whitespace-nowrap" data-i18n="brand_name">{{ $isVi ? 'Hồ Thành Thiện' : 'Ho Thanh Thien' }}</span>
       </a>
 
-      {{-- Center Nav Links --}}
+      {{-- Center: Inlaid Segmented Pill Navigation Track --}}
       @if($isHomeNav)
-        <nav class="hidden lg:flex items-center gap-1 text-sm font-medium text-slate-600 dark:text-slate-300">
-          <a href="#projects" class="px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors" data-i18n="nav_projects">
-            {{ $isVi ? 'Dự án Nổi bật' : 'Selected Work' }}
-          </a>
-          <a href="#skills" class="px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors" data-i18n="nav_skills">
+        <nav id="pearlDesktopNav" aria-label="Primary Navigation" class="hidden lg:flex items-center gap-0.5 p-1 rounded-full bg-slate-900/[0.04] dark:bg-white/[0.045] border border-slate-900/[0.05] dark:border-white/[0.06] text-[13px] font-medium">
+          <a href="#skills" data-scroll-target="skills" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap" data-i18n="nav_skills">
             {{ $isVi ? 'Kỹ năng' : 'Tech Stack' }}
           </a>
-          <a href="#credentials" class="px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors" data-i18n="nav_credentials">
+          <a href="#projects" data-scroll-target="projects" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap" data-i18n="nav_projects">
+            {{ $isVi ? 'Dự án Nổi bật' : 'Selected Work' }}
+          </a>
+          <a href="#credentials" data-scroll-target="credentials" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap" data-i18n="nav_credentials">
             {{ $isVi ? 'Bằng cấp & PDF' : 'Credentials' }}
           </a>
-          <a href="#blog" class="px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors" data-i18n="nav_blog">
+          <a href="#blog" data-scroll-target="blog" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap" data-i18n="nav_blog">
             {{ $isVi ? 'Blog Kỹ thuật' : 'Engineering Blog' }}
           </a>
-          <a href="{{ route('projects.index') }}" class="px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors" data-i18n="nav_all_projects">
-            {{ $isVi ? 'Kho Dự án' : 'Archive' }}
+          <a href="{{ route('about') }}" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap" data-i18n="nav_about">
+            {{ $isVi ? 'Giới thiệu' : 'About' }}
           </a>
         </nav>
       @else
-        <nav class="hidden lg:flex items-center gap-1 text-sm font-medium text-slate-600 dark:text-slate-300">
-          <a href="{{ route('about') }}" class="px-3 py-1.5 rounded-lg transition-colors {{ $activeNav === 'about' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white' }}" data-i18n="nav_about">
+        <nav id="pearlDesktopNav" aria-label="Primary Navigation" class="hidden lg:flex items-center gap-0.5 p-1 rounded-full bg-slate-900/[0.04] dark:bg-white/[0.045] border border-slate-900/[0.05] dark:border-white/[0.06] text-[13px] font-medium">
+          <a href="{{ route('about') }}" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap {{ $activeNav === 'about' ? 'is-active' : '' }}" data-i18n="nav_about">
             {{ $isVi ? 'Giới thiệu' : 'About' }}
           </a>
-          <a href="{{ route('projects.index') }}" class="px-3 py-1.5 rounded-lg transition-colors {{ $activeNav === 'projects' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white' }}" data-i18n="nav_all_projects">
+          <a href="{{ route('projects.index') }}" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap {{ $activeNav === 'projects' ? 'is-active' : '' }}" data-i18n="nav_all_projects">
             {{ $isVi ? 'Kho Dự án' : 'Projects' }}
           </a>
-          <a href="{{ route('certificates') }}" class="px-3 py-1.5 rounded-lg transition-colors {{ $activeNav === 'credentials' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white' }}" data-i18n="nav_credentials">
+          <a href="{{ route('certificates') }}" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap {{ $activeNav === 'credentials' ? 'is-active' : '' }}" data-i18n="nav_credentials">
             {{ $isVi ? 'Bằng cấp & PDF' : 'Credentials' }}
           </a>
-          <a href="{{ route('blog.index') }}" class="px-3 py-1.5 rounded-lg transition-colors {{ $activeNav === 'blog' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white' }}" data-i18n="nav_blog">
+          <a href="{{ route('blog.index') }}" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap {{ $activeNav === 'blog' ? 'is-active' : '' }}" data-i18n="nav_blog">
             {{ $isVi ? 'Blog Kỹ thuật' : 'Engineering Blog' }}
           </a>
-          <a href="{{ route('home') }}#skills" class="px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors" data-i18n="nav_skills">
+          <a href="{{ route('home') }}#skills" class="pearl-nav-link px-3.5 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap" data-i18n="nav_skills">
             {{ $isVi ? 'Kỹ năng' : 'Tech Stack' }}
           </a>
         </nav>
       @endif
 
-      {{-- Right Controls: Language Switcher + Dark Mode Toggle + Contact CTA --}}
-      <div class="flex items-center gap-2">
-        <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700 font-mono text-xs">
-          <button type="button" id="btnLangEn" onclick="setLanguage('en', true)" class="px-2.5 py-1 rounded-lg font-bold transition-all">EN</button>
-          <button type="button" id="btnLangVi" onclick="setLanguage('vi', true)" class="px-2.5 py-1 rounded-lg font-bold transition-all">VI</button>
+      {{-- Right Controls: Segmented EN/VI Pill + Circular Glass Theme Icon + Sleek CTA Pill --}}
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+        <div class="inline-flex items-center p-0.5 rounded-full bg-slate-900/[0.045] dark:bg-white/[0.06] border border-slate-900/[0.06] dark:border-white/[0.08] font-mono text-[11px]">
+          <button type="button" id="btnLangEn" onclick="setLanguage('en', true)" class="px-2.5 py-1 rounded-full font-bold transition-all">EN</button>
+          <button type="button" id="btnLangVi" onclick="setLanguage('vi', true)" class="px-2.5 py-1 rounded-full font-bold transition-all">VI</button>
         </div>
 
-        <button type="button" id="themeToggleBtn" onclick="toggleTheme()" aria-label="{{ $isVi ? 'Chuyển giao diện Sáng hoặc Tối' : 'Toggle Light or Dark theme' }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono font-semibold text-slate-700 dark:text-slate-200 hover:border-sky-400 transition-all shadow-sm">
-          <i data-lucide="moon" id="themeIconDark" class="w-3.5 h-3.5 text-indigo-600"></i>
-          <i data-lucide="sun" id="themeIconLight" class="w-3.5 h-3.5 text-amber-400 hidden"></i>
-          <span id="themeToggleLabel" class="hidden sm:inline">Dark BG</span>
+        <button type="button" id="themeToggleBtn" onclick="toggleTheme()" aria-label="{{ $isVi ? 'Chuyển giao diện Sáng hoặc Tối' : 'Toggle Light or Dark theme' }}" title="{{ $isVi ? 'Đổi giao diện Sáng / Tối' : 'Switch Light / Dark theme' }}" class="w-9 h-9 rounded-full inline-flex items-center justify-center bg-white/90 dark:bg-slate-800/90 border border-slate-900/[0.08] dark:border-white/[0.10] text-slate-700 dark:text-slate-200 hover:border-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 shadow-sm active:scale-95 transition-all">
+          <i data-lucide="moon" id="themeIconDark" class="w-4 h-4 text-indigo-600"></i>
+          <i data-lucide="sun" id="themeIconLight" class="w-4 h-4 text-amber-400 hidden"></i>
+          <span id="themeToggleLabel" class="sr-only">Dark BG</span>
         </button>
 
-        <a href="{{ route('contact') }}" @if($activeNav === 'contact') aria-current="page" @endif class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl {{ $activeNav === 'contact' ? 'bg-sky-700 text-white shadow-lg shadow-sky-700/20 hover:bg-sky-800' : 'bg-slate-900 dark:bg-sky-500 text-white hover:bg-slate-800 dark:hover:bg-sky-600 shadow-sm' }} text-xs font-semibold transition-all" data-i18n="nav_hire">
-          {{ $isVi ? 'Liên hệ ngay' : 'Hire Me' }}
+        <a href="{{ route('contact') }}" @if($activeNav === 'contact') aria-current="page" @endif class="hidden sm:inline-flex items-center gap-1.5 h-9 px-4 rounded-full {{ $activeNav === 'contact' ? 'bg-sky-700 text-white shadow-md shadow-sky-700/25 hover:bg-sky-800' : 'bg-slate-950 dark:bg-sky-500 text-white hover:bg-sky-700 dark:hover:bg-sky-400 shadow-[0_6px_18px_-6px_rgba(2,132,199,0.45)]' }} text-xs font-semibold transition-all group whitespace-nowrap">
+          <span data-i18n="nav_hire">{{ $isVi ? 'Liên hệ ngay' : 'Hire Me' }}</span>
+          <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"></i>
         </a>
 
-        <button type="button" id="mobileMenuBtn" onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200" aria-label="Menu">
-          <i data-lucide="menu" class="w-4 h-4"></i>
+        <button type="button" id="mobileMenuBtn" onclick="toggleMobileMenu()" class="lg:hidden w-9 h-9 rounded-full inline-flex items-center justify-center bg-white/90 dark:bg-slate-800/90 border border-slate-900/[0.08] dark:border-white/[0.10] text-slate-700 dark:text-slate-200 shadow-sm active:scale-95 transition-all" aria-label="Menu">
+          <i data-lucide="menu" id="mobileMenuOpenIcon" class="w-4 h-4"></i>
+          <i data-lucide="x" id="mobileMenuCloseIcon" class="w-4 h-4 hidden"></i>
         </button>
       </div>
 
     </div>
 
-    {{-- Mobile & Tablet Dropdown Navigation --}}
-    <div id="mobileMenuPanel" class="hidden lg:hidden border-t border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-4 py-3 space-y-1 text-sm font-medium text-slate-700 dark:text-slate-200">
+    {{-- Detached Floating Mobile & Tablet Glass Navigation Sheet --}}
+    <div id="mobileMenuPanel" class="hidden lg:hidden pointer-events-auto max-w-7xl mx-auto mt-2 rounded-2xl frosted-glass border border-slate-900/[0.08] dark:border-white/[0.10] shadow-xl p-3 space-y-1 text-sm font-medium text-slate-700 dark:text-slate-200">
       @if($isHomeNav)
-        <a href="#projects" onclick="closeMobileMenu()" class="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800" data-i18n="nav_projects">Selected Work</a>
-        <a href="#skills" onclick="closeMobileMenu()" class="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800" data-i18n="nav_skills">Tech Stack</a>
-        <a href="#credentials" onclick="closeMobileMenu()" class="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800" data-i18n="nav_credentials">Credentials</a>
-        <a href="#blog" onclick="closeMobileMenu()" class="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800" data-i18n="nav_blog">Engineering Blog</a>
-        <a href="{{ route('projects.index') }}" class="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800" data-i18n="nav_all_projects">Archive</a>
+        <a href="#skills" onclick="closeMobileMenu()" class="block px-3.5 py-2.5 rounded-xl hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06] transition-colors" data-i18n="nav_skills">{{ $isVi ? 'Kỹ năng' : 'Tech Stack' }}</a>
+        <a href="#projects" onclick="closeMobileMenu()" class="block px-3.5 py-2.5 rounded-xl hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06] transition-colors" data-i18n="nav_projects">{{ $isVi ? 'Dự án Nổi bật' : 'Selected Work' }}</a>
+        <a href="#credentials" onclick="closeMobileMenu()" class="block px-3.5 py-2.5 rounded-xl hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06] transition-colors" data-i18n="nav_credentials">{{ $isVi ? 'Bằng cấp & PDF' : 'Credentials' }}</a>
+        <a href="#blog" onclick="closeMobileMenu()" class="block px-3.5 py-2.5 rounded-xl hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06] transition-colors" data-i18n="nav_blog">{{ $isVi ? 'Blog Kỹ thuật' : 'Engineering Blog' }}</a>
+        <a href="{{ route('about') }}" class="block px-3.5 py-2.5 rounded-xl hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06] transition-colors" data-i18n="nav_about">{{ $isVi ? 'Giới thiệu' : 'About' }}</a>
+        <a href="{{ route('projects.index') }}" class="block px-3.5 py-2.5 rounded-xl hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06] transition-colors" data-i18n="nav_all_projects">{{ $isVi ? 'Kho Dự án' : 'Archive' }}</a>
       @else
-        <a href="{{ route('about') }}" class="block px-3 py-2 rounded-xl {{ $activeNav === 'about' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800' }}" data-i18n="nav_about">About</a>
-        <a href="{{ route('projects.index') }}" class="block px-3 py-2 rounded-xl {{ $activeNav === 'projects' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800' }}" data-i18n="nav_all_projects">Projects</a>
-        <a href="{{ route('certificates') }}" class="block px-3 py-2 rounded-xl {{ $activeNav === 'credentials' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800' }}" data-i18n="nav_credentials">Credentials</a>
-        <a href="{{ route('blog.index') }}" class="block px-3 py-2 rounded-xl {{ $activeNav === 'blog' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800' }}" data-i18n="nav_blog">Engineering Blog</a>
-        <a href="{{ route('home') }}#skills" class="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800" data-i18n="nav_skills">Tech Stack</a>
+        <a href="{{ route('about') }}" class="block px-3.5 py-2.5 rounded-xl transition-colors {{ $activeNav === 'about' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06]' }}" data-i18n="nav_about">{{ $isVi ? 'Giới thiệu' : 'About' }}</a>
+        <a href="{{ route('projects.index') }}" class="block px-3.5 py-2.5 rounded-xl transition-colors {{ $activeNav === 'projects' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06]' }}" data-i18n="nav_all_projects">{{ $isVi ? 'Kho Dự án' : 'Projects' }}</a>
+        <a href="{{ route('certificates') }}" class="block px-3.5 py-2.5 rounded-xl transition-colors {{ $activeNav === 'credentials' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06]' }}" data-i18n="nav_credentials">{{ $isVi ? 'Bằng cấp & PDF' : 'Credentials' }}</a>
+        <a href="{{ route('blog.index') }}" class="block px-3.5 py-2.5 rounded-xl transition-colors {{ $activeNav === 'blog' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold' : 'hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06]' }}" data-i18n="nav_blog">{{ $isVi ? 'Blog Kỹ thuật' : 'Engineering Blog' }}</a>
+        <a href="{{ route('home') }}#skills" class="block px-3.5 py-2.5 rounded-xl hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06] transition-colors" data-i18n="nav_skills">{{ $isVi ? 'Kỹ năng' : 'Tech Stack' }}</a>
       @endif
-      <a href="{{ route('contact') }}" @if($activeNav === 'contact') aria-current="page" @endif class="block px-3 py-2 rounded-xl {{ $activeNav === 'contact' ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400' : 'bg-slate-900 dark:bg-sky-500 text-white' }} text-center font-semibold mt-2" data-i18n="nav_hire">Hire Me</a>
+      <div class="pt-2 mt-1 border-t border-slate-200/70 dark:border-slate-800/80">
+        <a href="{{ route('contact') }}" @if($activeNav === 'contact') aria-current="page" @endif class="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl {{ $activeNav === 'contact' ? 'bg-sky-700 text-white' : 'bg-slate-950 dark:bg-sky-500 text-white' }} font-semibold text-xs shadow-sm" data-i18n="nav_hire">
+          {{ $isVi ? 'Liên hệ ngay' : 'Hire Me' }}
+        </a>
+      </div>
     </div>
   </header>
 
@@ -255,16 +262,58 @@
       }
     }
 
-    // 3. Mobile Nav Toggle
+    // 3. Mobile Nav Toggle + Scroll Elevation & Home Scroll-Spy
     function toggleMobileMenu() {
       const panel = document.getElementById('mobileMenuPanel');
-      if (panel) panel.classList.toggle('hidden');
+      if (!panel) return;
+      const isHidden = panel.classList.toggle('hidden');
+      const openIcon = document.getElementById('mobileMenuOpenIcon');
+      const closeIcon = document.getElementById('mobileMenuCloseIcon');
+      if (openIcon) openIcon.classList.toggle('hidden', !isHidden);
+      if (closeIcon) closeIcon.classList.toggle('hidden', isHidden);
     }
 
     function closeMobileMenu() {
       const panel = document.getElementById('mobileMenuPanel');
       if (panel) panel.classList.add('hidden');
+      const openIcon = document.getElementById('mobileMenuOpenIcon');
+      const closeIcon = document.getElementById('mobileMenuCloseIcon');
+      if (openIcon) openIcon.classList.remove('hidden');
+      if (closeIcon) closeIcon.classList.add('hidden');
     }
+
+    (function initFloatingHeader() {
+      const navBar = document.getElementById('pearlNavBar');
+      if (navBar) {
+        const syncScroll = () => {
+          navBar.setAttribute('data-scrolled', window.scrollY > 24 ? 'true' : 'false');
+        };
+        syncScroll();
+        window.addEventListener('scroll', syncScroll, { passive: true });
+      }
+
+      const spyLinks = Array.from(document.querySelectorAll('#pearlDesktopNav a[data-scroll-target]'));
+      if (spyLinks.length > 0 && typeof IntersectionObserver !== 'undefined') {
+        const setActiveTarget = (targetId) => {
+          spyLinks.forEach((a) => {
+            a.classList.toggle('is-active', a.getAttribute('data-scroll-target') === targetId);
+          });
+        };
+        const sectionIo = new IntersectionObserver((entries) => {
+          const visible = entries
+            .filter((e) => e.isIntersecting)
+            .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+          if (visible.length > 0 && visible[0].target.id) {
+            setActiveTarget(visible[0].target.id);
+          }
+        }, { rootMargin: '-28% 0px -55% 0px', threshold: [0.1, 0.35, 0.6] });
+
+        spyLinks.forEach((link) => {
+          const sec = document.getElementById(link.getAttribute('data-scroll-target'));
+          if (sec) sectionIo.observe(sec);
+        });
+      }
+    })();
 
     // 4. Synchronized Base EN / VI Dictionary (Merged with page-specific PAGE_I18N)
     const BASE_I18N = {
@@ -313,11 +362,11 @@
       const btnVi = document.getElementById('btnLangVi');
       if (btnEn && btnVi) {
         btnEn.className = lang === 'en'
-          ? 'px-2.5 py-1 rounded-lg font-bold bg-white dark:bg-slate-700 text-sky-700 dark:text-sky-300 shadow-sm'
-          : 'px-2.5 py-1 rounded-lg font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+          ? 'px-2.5 py-1 rounded-full font-bold bg-white dark:bg-slate-700 text-sky-700 dark:text-sky-300 shadow-sm'
+          : 'px-2.5 py-1 rounded-full font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
         btnVi.className = lang === 'vi'
-          ? 'px-2.5 py-1 rounded-lg font-bold bg-white dark:bg-slate-700 text-sky-700 dark:text-sky-300 shadow-sm'
-          : 'px-2.5 py-1 rounded-lg font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+          ? 'px-2.5 py-1 rounded-full font-bold bg-white dark:bg-slate-700 text-sky-700 dark:text-sky-300 shadow-sm'
+          : 'px-2.5 py-1 rounded-full font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
       }
 
       const dict = getMergedDict(lang);
@@ -355,6 +404,10 @@
       if (typeof window.onPearlLangChange === 'function') {
         window.onPearlLangChange(lang, dict, syncSession);
       }
+
+      try {
+        window.dispatchEvent(new CustomEvent('pearl:langchange', { detail: { lang, syncSession } }));
+      } catch (e) {}
 
       if (syncSession) {
         if ((document.documentElement.lang || 'en') !== lang) {

@@ -16,6 +16,6 @@ mix.js('resources/js/lucide-pearl.js', 'public/js')
     ])
     .webpackConfig({
         output: {
-            chunkFilename: 'js/[name].js',
+            chunkFilename: 'js/[name].[contenthash:8].js',
         },
     });

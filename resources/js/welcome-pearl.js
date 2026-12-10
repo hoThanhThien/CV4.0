@@ -35,11 +35,16 @@ function ensureBrandSvgs(cb) {
     return;
   }
   if (!brandSvgsPromise) {
-    brandSvgsPromise = import(/* webpackChunkName: "brand-svgs" */ './brand-svgs').then((m) => {
-      Object.assign(CUSTOM_BRAND_SVGS, m.BRAND_SVGS || {});
-    });
+    brandSvgsPromise = import(/* webpackChunkName: "brand-svgs" */ './brand-svgs')
+      .then((m) => {
+        Object.assign(CUSTOM_BRAND_SVGS, m.BRAND_SVGS || {});
+      })
+      .catch((err) => {
+        brandSvgsPromise = null;
+        throw err;
+      });
   }
-  if (cb) brandSvgsPromise.then(cb);
+  if (cb) brandSvgsPromise.then(cb).catch(() => {});
 }
 
 function ensureWelcomeI18n(cb) {
@@ -48,13 +53,18 @@ function ensureWelcomeI18n(cb) {
     return;
   }
   if (!welcomeI18nPromise) {
-    welcomeI18nPromise = import(/* webpackChunkName: "welcome-i18n" */ './welcome-i18n').then((m) => {
-      window.PAGE_I18N = m.WELCOME_I18N || {};
-      loadedCliResponses = m.CLI_RESPONSES || {};
-      return loadedCliResponses;
-    });
+    welcomeI18nPromise = import(/* webpackChunkName: "welcome-i18n" */ './welcome-i18n')
+      .then((m) => {
+        window.PAGE_I18N = m.WELCOME_I18N || {};
+        loadedCliResponses = m.CLI_RESPONSES || {};
+        return loadedCliResponses;
+      })
+      .catch((err) => {
+        welcomeI18nPromise = null;
+        throw err;
+      });
   }
-  if (cb) welcomeI18nPromise.then(cb);
+  if (cb) welcomeI18nPromise.then(cb).catch(() => {});
 }
 
 function ensureSkillsController(cb) {
@@ -63,18 +73,23 @@ function ensureSkillsController(cb) {
     return;
   }
   if (!welcomeSkillsPromise) {
-    welcomeSkillsPromise = import(/* webpackChunkName: "welcome-skills" */ './welcome-skills').then((m) => {
-      skillsController = m.createSkillsController({
-        getLang,
-        escapeHtml,
-        categories: SKILL_CATEGORIES,
-        customBrandSvgs: CUSTOM_BRAND_SVGS,
-        ensureBrandSvgs
+    welcomeSkillsPromise = import(/* webpackChunkName: "welcome-skills" */ './welcome-skills')
+      .then((m) => {
+        skillsController = m.createSkillsController({
+          getLang,
+          escapeHtml,
+          categories: SKILL_CATEGORIES,
+          customBrandSvgs: CUSTOM_BRAND_SVGS,
+          ensureBrandSvgs
+        });
+        return skillsController;
+      })
+      .catch((err) => {
+        welcomeSkillsPromise = null;
+        throw err;
       });
-      return skillsController;
-    });
   }
-  if (cb) welcomeSkillsPromise.then(cb);
+  if (cb) welcomeSkillsPromise.then(cb).catch(() => {});
 }
 
 function hydrateSkillsSection(isInitial = true) {
@@ -98,7 +113,7 @@ function scheduleSkillsHydration() {
         io.disconnect();
         trigger();
       }
-    }, { rootMargin: '80px 0px' });
+    }, { rootMargin: '240px 0px' });
     io.observe(skillsEl);
   }
 
@@ -441,6 +456,8 @@ function bootWelcomePearl() {
     el.addEventListener('pointerenter', () => ensureWelcomeI18n(), { once: true, passive: true });
     el.addEventListener('focus', () => ensureWelcomeI18n(), { once: true, passive: true });
   });
+
+  scheduleSkillsHydration();
 
   if (window.__pearlHydrated) {
     const activeLang = getLang();

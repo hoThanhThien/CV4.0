@@ -351,8 +351,8 @@
     </p>
   </div>
 
-  <!-- Interactive 3D Radial Orbit Skill Wheel -->
-  <x-radial-orbit-wheel />
+  <!-- Interactive Synchronized 3D Flip Grid & 3D Orbit Sphere Skill Matrix -->
+  <x-radial-orbit-wheel :skill-categories="$skillCategories ?? []" />
 
   <!-- Domain Skill Panels -->
   <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">

@@ -27,13 +27,49 @@ html.dark .bg-tech-grid {
 }
 
 .frosted-glass {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
 }
 
 html.dark .frosted-glass {
-  background: rgba(11, 17, 30, 0.85);
+  background: rgba(10, 15, 29, 0.78);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+}
+
+.pearl-nav-pill[data-scrolled="true"] {
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 14px 36px -12px rgba(15, 23, 42, 0.16), 0 1px 0 rgba(255, 255, 255, 0.9) inset;
+}
+
+html.dark .pearl-nav-pill[data-scrolled="true"] {
+  background: rgba(10, 15, 29, 0.92);
+  box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.72), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+}
+
+.pearl-nav-link {
+  color: #475569;
+}
+html.dark .pearl-nav-link {
+  color: #cbd5e1;
+}
+.pearl-nav-link:hover {
+  color: #0f172a;
+}
+html.dark .pearl-nav-link:hover {
+  color: #ffffff;
+}
+.pearl-nav-link.is-active {
+  background: #ffffff;
+  color: #0369a1;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.05);
+}
+html.dark .pearl-nav-link.is-active {
+  background: rgba(30, 41, 59, 0.95);
+  color: #38bdf8;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(56, 189, 248, 0.18);
 }
 
 .spotlight-card {
