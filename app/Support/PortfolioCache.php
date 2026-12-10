@@ -91,7 +91,8 @@ class PortfolioCache
     public static function rememberFeaturedCertificates(): Collection
     {
         return Cache::remember(self::KEY_HOME_FEATURED_CERTIFICATES, self::TTL_LONG_SECONDS, static function (): Collection {
-            return Certificate::where('featured', true)
+            return Certificate::public()
+                ->where('featured', true)
                 ->orderBy('order')
                 ->orderByDesc('created_at')
                 ->get();
@@ -106,7 +107,8 @@ class PortfolioCache
     public static function certificateCategoryCounts(): array
     {
         return Cache::remember(self::KEY_CERTIFICATE_COUNTS, self::TTL_LONG_SECONDS, static function (): array {
-            $grouped = Certificate::selectRaw('category, COUNT(*) as aggregate')
+            $grouped = Certificate::public()
+                ->selectRaw('category, COUNT(*) as aggregate')
                 ->groupBy('category')
                 ->pluck('aggregate', 'category')
                 ->all();

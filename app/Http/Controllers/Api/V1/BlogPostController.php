@@ -16,8 +16,8 @@ class BlogPostController extends Controller
     {
         $query = BlogPost::query();
 
-        // If not authenticated, only show published posts
-        if (!$request->user('sanctum')) {
+        // Non-admin callers (guests and regular users) only see published posts
+        if (!$request->user('sanctum')?->isAdmin()) {
             $query->published();
         } else {
             $query->orderBy('created_at', 'desc');
@@ -60,8 +60,8 @@ class BlogPostController extends Controller
             $query->where('slug', $slugOrId);
         }
 
-        // Guests can only see currently published posts (prevents scheduled/draft leaks)
-        if (!$request->user('sanctum')) {
+        // Non-admin callers can only see currently published posts (prevents scheduled/draft leaks)
+        if (!$request->user('sanctum')?->isAdmin()) {
             $query->published();
         }
 

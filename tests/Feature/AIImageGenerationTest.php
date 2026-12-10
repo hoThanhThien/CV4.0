@@ -310,7 +310,7 @@ class AIImageGenerationTest extends TestCase
 
     public function test_admin_can_fetch_image_models_and_generate_images_for_existing_post()
     {
-        $admin = User::factory()->create();
+        $admin = User::factory()->admin()->create();
 
         $provider = AiProvider::create([
             'name' => 'Gemini Admin Image Test',

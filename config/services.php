@@ -40,4 +40,8 @@ return [
         'secret' => env('CRON_SECRET', ''),
     ],
 
+    'ops' => [
+        'allow_web_setup' => (bool) env('OPS_ALLOW_WEB_SETUP', false),
+    ],
+
 ];

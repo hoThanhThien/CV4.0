@@ -83,5 +83,21 @@ class RouteServiceProvider extends ServiceProvider
 
             return Limit::perMinute(15)->by($request->ip());
         });
+
+        RateLimiter::for('cron-ops', function (Request $request) {
+            if (app()->environment('testing')) {
+                return Limit::none();
+            }
+
+            return Limit::perMinute(10)->by($request->ip());
+        });
+
+        RateLimiter::for('ops-strict', function (Request $request) {
+            if (app()->environment('testing')) {
+                return Limit::none();
+            }
+
+            return Limit::perMinute(5)->by($request->user()?->id ?: $request->ip());
+        });
     }
 }

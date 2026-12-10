@@ -95,8 +95,8 @@ class PortfolioCorpusBuilder
             ];
         }
 
-        // 4. Certificates & Official Documents from DB (with bilingual translations)
-        foreach (Certificate::orderBy('order')->get() as $cert) {
+        // 4. Public Certificates & Official Documents ONLY (never index private personal documents)
+        foreach (Certificate::public()->orderBy('order')->get() as $cert) {
             $chunks[] = [
                 'id' => 'cert:' . $cert->id,
                 'type' => 'certificate',

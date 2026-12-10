@@ -1,0 +1,71 @@
+# Environment & secrets (never bake into Docker image)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+.htaccess.bak
+auth.json
+id_rsa*
+id_ed25519*
+
+# VCS & CI metadata
+.git
+.gitignore
+.gitattributes
+.github
+.agents
+.cpanel.yml
+
+# Dependencies (installed cleanly inside container)
+vendor/
+node_modules/
+
+# Runtime logs, caches, sessions, views & private user files
+storage/logs/*
+!storage/logs/.gitignore
+storage/framework/cache/*
+!storage/framework/cache/.gitignore
+storage/framework/sessions/*
+!storage/framework/sessions/.gitignore
+storage/framework/views/*
+!storage/framework/views/.gitignore
+storage/framework/testing/*
+storage/app/private/*
+storage/debugbar/*
+bootstrap/cache/*.php
+public/hot
+public/storage
+
+# Database dumps, local SQLite files & archives
+*.sql
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.bak
+*.old
+*.log
+
+# Tests, IDE & local tooling
+tests/
+scripts/ci/
+.phpunit.result.cache
+phpunit.xml
+docker-compose*.yml
+.idea/
+.vscode/
+*.swp
+npm-debug.log
+yarn-error.log
+SECURITY_REMEDIATION_REPORT.md

@@ -198,6 +198,38 @@ class UrlGuard
                 return $mappedV4 !== false && self::isPublicIp($mappedV4);
             }
 
+            // Unwrap IPv4-translated ::ffff:0:a.b.c.d
+            if (substr($packed, 0, 12) === "\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\x00\x00") {
+                $mappedV4 = inet_ntop(substr($packed, 12, 4));
+                return $mappedV4 !== false && self::isPublicIp($mappedV4);
+            }
+
+            // Unwrap NAT64 well-known 64:ff9b::/96 -> validate embedded IPv4
+            if (substr($packed, 0, 12) === "\x00\x64\xff\x9b\x00\x00\x00\x00\x00\x00\x00\x00") {
+                $mappedV4 = inet_ntop(substr($packed, 12, 4));
+                return $mappedV4 !== false && self::isPublicIp($mappedV4);
+            }
+
+            // Block NAT64 local-use 64:ff9b:1::/48
+            if (substr($packed, 0, 6) === "\x00\x64\xff\x9b\x00\x01") {
+                return false;
+            }
+
+            // Unwrap 6to4 2002::/16 -> validate embedded IPv4 bytes 2..5
+            if (substr($packed, 0, 2) === "\x20\x02") {
+                $embeddedV4 = inet_ntop(substr($packed, 2, 4));
+                return $embeddedV4 !== false && self::isPublicIp($embeddedV4);
+            }
+
+            // Block Teredo 2001::/32, Documentation 2001:db8::/32, Discard 100::/64
+            if (
+                substr($packed, 0, 4) === "\x20\x01\x00\x00"
+                || substr($packed, 0, 4) === "\x20\x01\x0d\xb8"
+                || substr($packed, 0, 8) === "\x01\x00\x00\x00\x00\x00\x00\x00"
+            ) {
+                return false;
+            }
+
             // Unspecified ::/128, loopback ::1/128, ULA fc00::/7, link-local fe80::/10, multicast ff00::/8
             if (
                 $packed === str_repeat("\x00", 16)
@@ -213,5 +245,61 @@ class UrlGuard
         }
 
         return false;
+    }
+
+    /**
+     * Build hardened Guzzle/cURL options preventing HTTP redirect SSRF bypasses and DNS rebinding.
+     *
+     * @param  callable(string): array<int, string>|null  $resolver
+     * @return array<string, mixed>
+     */
+    public static function safeHttpOptions(?string $url, bool $requireHttps = false, ?callable $resolver = null): array
+    {
+        $options = [
+            'allow_redirects' => false,
+        ];
+
+        $url = trim((string) $url);
+        if ($url === '' || !self::isSafeExternalUrl($url, $requireHttps, $resolver)) {
+            return $options;
+        }
+
+        $parsed = parse_url($url);
+        $host = trim(strtolower((string) ($parsed['host'] ?? '')), '[]');
+        $scheme = strtolower((string) ($parsed['scheme'] ?? 'https'));
+        $port = isset($parsed['port']) ? (int) $parsed['port'] : ($scheme === 'http' ? 80 : 443);
+
+        if ($host === '' || filter_var($host, FILTER_VALIDATE_IP)) {
+            return $options;
+        }
+
+        if ($resolver === null && function_exists('app') && app()->environment('testing')) {
+            return $options;
+        }
+
+        $ips = $resolver !== null
+            ? array_values(array_filter(array_map('strval', (array) $resolver($host))))
+            : self::resolveHostIps($host);
+
+        $publicV4 = null;
+        $publicAny = null;
+        foreach ($ips as $ip) {
+            if (!self::isPublicIp($ip)) {
+                return $options;
+            }
+            $publicAny ??= $ip;
+            if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+                $publicV4 ??= $ip;
+            }
+        }
+
+        $pinnedIp = $publicV4 ?? $publicAny;
+        if ($pinnedIp !== null && defined('CURLOPT_RESOLVE')) {
+            $options['curl'] = [
+                CURLOPT_RESOLVE => ["{$host}:{$port}:{$pinnedIp}"],
+            ];
+        }
+
+        return $options;
     }
 }

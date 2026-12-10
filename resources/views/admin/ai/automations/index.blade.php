@@ -153,6 +153,6 @@
     <div>
         Hệ thống đã tích hợp sẵn <strong>Web-Cron tự động</strong> và endpoint kích hoạt lịch hẹn định kỳ. Để đảm bảo chính xác tới từng phút trên cPanel Hosting ngay cả khi ban đêm không có khách truy cập, bạn có thể thêm 1 dòng trong <strong>cPanel &rarr; Cron Jobs</strong> (chọn <em>Once Per Minute</em> <code>* * * * *</code>):
     </div>
-    <code style="display:block; margin-top:0.5rem; padding:0.6rem 0.85rem; background:var(--bg); border:1px solid var(--border); border-radius:8px; color:var(--accent); word-break:break-all">curl -s "{{ route('cron.schedule-run') }}" >/dev/null 2>&1</code>
+    <code style="display:block; margin-top:0.5rem; padding:0.6rem 0.85rem; background:var(--bg); border:1px solid var(--border); border-radius:8px; color:var(--accent); word-break:break-all">curl -s -H "X-Cron-Token: YOUR_CRON_SECRET" "{{ route('cron.schedule-run') }}" >/dev/null 2>&1</code>
 </div>
 @endsection

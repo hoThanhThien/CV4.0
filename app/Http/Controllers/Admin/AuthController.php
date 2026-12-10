@@ -21,6 +21,14 @@ class AuthController extends Controller
         ]);
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            if (!$request->user()?->isAdmin()) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                abort(403, 'Tài khoản này không có quyền quản trị.');
+            }
+
             $request->session()->regenerate();
             return redirect()->route('admin.dashboard');
         }

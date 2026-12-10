@@ -13,6 +13,16 @@ class Certificate extends Model
         localized as protected traitLocalized;
     }
 
+    public const VISIBILITY_PUBLIC = 'public';
+    public const VISIBILITY_PRIVATE = 'private';
+
+    /**
+     * Categories that contain sensitive personal/academic data and default to private storage.
+     *
+     * @var array<int, string>
+     */
+    public const PRIVATE_DEFAULT_CATEGORIES = ['transcript', 'personal'];
+
     /**
      * Legacy seeded Vietnamese defaults mapped to English when explicit EN translations are not yet persisted.
      */
@@ -53,10 +63,12 @@ class Certificate extends Model
     protected $fillable = [
         'title',
         'category',
+        'visibility',
         'issuer',
         'issue_date',
         'description',
         'file_path',
+        'storage_disk',
         'file_type',
         'file_size',
         'extra_files',
@@ -65,6 +77,30 @@ class Certificate extends Model
         'order',
         'translations',
     ];
+
+    protected $attributes = [
+        'visibility' => self::VISIBILITY_PUBLIC,
+        'storage_disk' => 'public',
+    ];
+
+    public function scopePublic($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('visibility')
+              ->orWhere('visibility', self::VISIBILITY_PUBLIC);
+        });
+    }
+
+    public function isPrivate(): bool
+    {
+        return ($this->visibility ?? self::VISIBILITY_PUBLIC) === self::VISIBILITY_PRIVATE
+            || ($this->storage_disk ?? 'public') === 'private';
+    }
+
+    public function resolvedDisk(): string
+    {
+        return $this->isPrivate() ? 'private' : (($this->storage_disk ?: 'public'));
+    }
 
     public function getLocalizedIssuerAttribute(): string
     {
@@ -79,15 +115,21 @@ class Certificate extends Model
 
     public function getFileUrlAttribute(): string
     {
-        if (str_starts_with($this->file_path, 'http://') || str_starts_with($this->file_path, 'https://')) {
+        if ($this->isPrivate()) {
+            return route('admin.certificates.download', $this->id);
+        }
+        if (str_starts_with((string) $this->file_path, 'http://') || str_starts_with((string) $this->file_path, 'https://')) {
             return $this->file_path;
         }
-        return asset('storage/' . ltrim($this->file_path, '/'));
+        return asset('storage/' . ltrim((string) $this->file_path, '/'));
     }
 
     public function getThumbnailUrlAttribute(): ?string
     {
         if (!$this->thumbnail) {
+            return null;
+        }
+        if ($this->isPrivate()) {
             return null;
         }
         if (str_starts_with($this->thumbnail, 'http://') || str_starts_with($this->thumbnail, 'https://')) {
@@ -110,21 +152,28 @@ class Certificate extends Model
             return [];
         }
 
-        return array_map(function ($file) {
-            $path = $file['path'] ?? '';
-            $url = (str_starts_with($path, 'http://') || str_starts_with($path, 'https://'))
-                ? $path
-                : asset('storage/' . ltrim($path, '/'));
+        $result = [];
+        foreach (array_values($this->extra_files) as $idx => $file) {
+            $path = (string) ($file['path'] ?? '');
+            $isExtraPrivate = $this->isPrivate() || (($file['disk'] ?? '') === 'private');
+            $url = $isExtraPrivate
+                ? route('admin.certificates.download-extra', ['certificate' => $this->id, 'index' => $idx])
+                : ((str_starts_with($path, 'http://') || str_starts_with($path, 'https://'))
+                    ? $path
+                    : asset('storage/' . ltrim($path, '/')));
 
-            return [
+            $result[] = [
                 'name' => $file['name'] ?? basename($path),
                 'path' => $path,
+                'disk' => $isExtraPrivate ? 'private' : ($file['disk'] ?? 'public'),
                 'url' => $url,
                 'size' => $file['size'] ?? 'N/A',
                 'type' => $file['type'] ?? (str_ends_with(strtolower($path), '.pdf') ? 'pdf' : 'image'),
                 'is_pdf' => ($file['type'] ?? '') === 'pdf' || str_ends_with(strtolower($path), '.pdf'),
             ];
-        }, $this->extra_files);
+        }
+
+        return $result;
     }
 
     public function getIsPdfAttribute(): bool
@@ -139,6 +188,8 @@ class Certificate extends Model
             'certificate' => app()->getLocale() == 'vi' ? 'Giấy khen / Chứng chỉ' : 'Certificate',
             'degree' => app()->getLocale() == 'vi' ? 'Bằng cấp chính quy' : 'Degree / Diploma',
             'award' => app()->getLocale() == 'vi' ? 'Giải thưởng' : 'Award / Honor',
+            'transcript' => app()->getLocale() == 'vi' ? 'Bảng điểm học thuật' : 'Academic Transcript',
+            'personal' => app()->getLocale() == 'vi' ? 'Tài liệu cá nhân' : 'Personal Document',
             'other' => app()->getLocale() == 'vi' ? 'Tài liệu' : 'Document',
         ];
 
@@ -152,6 +203,8 @@ class Certificate extends Model
             'certificate' => 'fas fa-certificate',
             'degree' => 'fas fa-graduation-cap',
             'award' => 'fas fa-trophy',
+            'transcript' => 'fas fa-file-contract',
+            'personal' => 'fas fa-user-lock',
             default => 'fas fa-file-pdf',
         };
     }

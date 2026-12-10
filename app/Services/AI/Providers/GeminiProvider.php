@@ -147,7 +147,7 @@ class GeminiProvider implements AIProviderInterface
 
     protected function httpClient(int $timeout, string $apiKey): PendingRequest
     {
-        $client = Http::withHeaders([
+        $client = Http::withoutRedirecting()->withHeaders([
             'Content-Type' => 'application/json',
             'x-goog-api-key' => $apiKey,
         ])->timeout($timeout);

@@ -12,7 +12,7 @@ class RobotsController extends Controller
     public function index(): Response
     {
         $sitemapUrl = url('/sitemap.xml');
-        $content = "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /admin/\nDisallow: /setup-db\nDisallow: /setup-db/\nDisallow: /setup-migrate\nDisallow: /cron/\n\nSitemap: {$sitemapUrl}\n";
+        $content = "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /admin/\nDisallow: /cron/\n\nSitemap: {$sitemapUrl}\n";
 
         return response($content, 200, ['Content-Type' => 'text/plain']);
     }

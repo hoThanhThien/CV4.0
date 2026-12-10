@@ -135,7 +135,7 @@ class OpenAIProvider implements AIProviderInterface
 
     protected function httpClient(string $apiKey, int $timeout): PendingRequest
     {
-        $client = Http::withHeaders([
+        $client = Http::withoutRedirecting()->withHeaders([
             'Authorization' => 'Bearer ' . $apiKey,
             'Content-Type' => 'application/json',
         ])->timeout($timeout);
@@ -499,8 +499,15 @@ class OpenAIProvider implements AIProviderInterface
                         }
                     }
 
-                    if (!empty($item['url']) && is_string($item['url']) && str_starts_with($item['url'], 'https://')) {
-                        $dl = Http::timeout(30)->get($item['url']);
+                    if (
+                        !empty($item['url'])
+                        && is_string($item['url'])
+                        && \App\Support\UrlGuard::isSafeExternalUrl($item['url'], true)
+                    ) {
+                        $dl = Http::withoutRedirecting()
+                            ->withOptions(\App\Support\UrlGuard::safeHttpOptions($item['url'], true))
+                            ->timeout(30)
+                            ->get($item['url']);
                         if ($dl->successful() && strlen($dl->body()) > 64) {
                             return [
                                 'success' => true,

@@ -21,13 +21,16 @@ class DatabaseSeeder extends Seeder
         $adminName = env('ADMIN_NAME', 'Admin');
 
         if (!empty($adminEmail) && !empty($adminPassword)) {
-            User::firstOrCreate(
+            $admin = User::firstOrCreate(
                 ['email' => $adminEmail],
                 [
                     'name' => $adminName,
                     'password' => Hash::make($adminPassword),
                 ]
             );
+            if ($admin->role !== User::ROLE_ADMIN) {
+                $admin->forceFill(['role' => User::ROLE_ADMIN])->save();
+            }
         }
 
         // ====== Skills (From PDF) ======
@@ -371,12 +374,15 @@ class DatabaseSeeder extends Seeder
             ],
         ];
 
-        \Illuminate\Support\Facades\Schema::disableForeignKeyConstraints();
-        // Clear and rebuild skills to match exact PDF specification
-        Skill::truncate();
-        \Illuminate\Support\Facades\Schema::enableForeignKeyConstraints();
+        // Idempotent baseline skill seeding — never truncates existing CMS records
         foreach ($skills as $skill) {
-            Skill::create($skill);
+            Skill::firstOrCreate(
+                [
+                    'name' => $skill['name'],
+                    'category' => $skill['category'],
+                ],
+                $skill
+            );
         }
 
         // ====== Experiences (From PDF) ======
@@ -401,11 +407,15 @@ class DatabaseSeeder extends Seeder
             ],
         ];
 
-        \Illuminate\Support\Facades\Schema::disableForeignKeyConstraints();
-        Experience::truncate();
-        \Illuminate\Support\Facades\Schema::enableForeignKeyConstraints();
+        // Idempotent baseline experience seeding — preserves existing CMS records
         foreach ($experiences as $exp) {
-            Experience::create($exp);
+            Experience::firstOrCreate(
+                [
+                    'company' => $exp['company'],
+                    'position' => $exp['position'],
+                ],
+                $exp
+            );
         }
 
         // ====== Technologies ======
@@ -493,73 +503,41 @@ class DatabaseSeeder extends Seeder
             ],
         ];
 
-        \Illuminate\Support\Facades\Schema::disableForeignKeyConstraints();
-        Project::truncate();
-        \Illuminate\Support\Facades\DB::table('project_skill')->truncate();
-        \Illuminate\Support\Facades\Schema::enableForeignKeyConstraints();
-
+        // Idempotent baseline project seeding — never truncates projects or pivot relations
         foreach ($projects as $projData) {
             $techNames = $projData['techs'];
             unset($projData['techs']);
 
-            $project = Project::create($projData);
+            $project = Project::firstOrCreate(
+                ['title' => $projData['title']],
+                $projData
+            );
 
-            // Connect skills to project
+            // Connect baseline skills without removing custom CMS-linked skills
             $skillIds = [];
             foreach ($techNames as $techName) {
                 $skill = Skill::where('name', $techName)->orWhere('name', 'LIKE', $techName . '%')->first();
                 if (!$skill) {
-                    $skill = Skill::create([
-                        'name' => $techName,
-                        'category' => 'Tools & Practices',
-                        'level' => 85,
-                        'order' => 20,
-                        'icon' => 'fas fa-code',
-                    ]);
+                    $skill = Skill::firstOrCreate(
+                        ['name' => $techName, 'category' => 'Tools & Practices'],
+                        [
+                            'level' => 85,
+                            'order' => 20,
+                            'icon' => 'fas fa-code',
+                        ]
+                    );
                 }
                 $skillIds[] = $skill->id;
             }
-            $project->skills()->sync(array_unique($skillIds));
+            $project->skills()->syncWithoutDetaching(array_unique($skillIds));
         }
 
-        // ====== Blog Posts ======
-        if (BlogPost::count() === 0) {
-            $posts = [
-                [
-                    'title' => 'Mastering React Hooks & State Management',
-                    'slug' => 'mastering-react-hooks',
-                    'excerpt' => 'Learn how to utilize React Hooks effectively for scalable state management and functional components.',
-                    'content' => "React Hooks have completely changed how we write React components. In this post, we'll dive deep into useState, useEffect, useCallback, and custom hooks to make your code cleaner, performant, and easily testable.",
-                    'published' => true,
-                    'status' => 'published',
-                    'published_at' => now()->subDays(10),
-                ],
-                [
-                    'title' => 'Building Secure RESTful APIs with Spring Boot',
-                    'slug' => 'building-restful-apis-with-spring-boot',
-                    'excerpt' => 'A comprehensive guide to creating scalable, production-ready REST APIs using Java Spring Boot and JWT security.',
-                    'content' => "Spring Boot makes it incredibly fast to get enterprise-grade applications running. In this guide, we cover designing clean endpoints, configuring Spring Security with JWT tokens, handling exceptions centrally, and optimizing database queries with Spring Data JPA.",
-                    'published' => true,
-                    'status' => 'published',
-                    'published_at' => now()->subDays(5),
-                ],
-                [
-                    'title' => 'Building Document-Based RAG Systems with LLMs',
-                    'slug' => 'building-document-based-rag-systems',
-                    'excerpt' => 'How to design a retrieval-augmented generation pipeline using vector search, chunking, and modern LLMs.',
-                    'content' => "Retrieval-Augmented Generation (RAG) allows LLMs to accurately answer questions based on private knowledge bases. We will walk through the full architecture: document ingestion, embedding generation, vector indexing, semantic search, and context prompt injection.",
-                    'published' => true,
-                    'status' => 'published',
-                    'published_at' => now()->subDays(2),
-                ],
-            ];
-
-            foreach ($posts as $post) {
-                BlogPost::create($post);
-            }
-        }
-
-        // ====== Certificates & Brochures ======
+        // ====== Certificates & Brochures (Idempotent) ======
         $this->call(CertificateSeeder::class);
+
+        // ====== Optional Demo Blog Posts (Explicit opt-in outside production only) ======
+        if (!app()->environment('production') && filter_var(env('SEED_DEMO_DATA', false), FILTER_VALIDATE_BOOLEAN)) {
+            $this->call(DemoContentSeeder::class);
+        }
     }
 }

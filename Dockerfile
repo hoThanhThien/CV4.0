@@ -1,7 +1,7 @@
 FROM php:8.2-fpm
 
 # Install system dependencies
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     curl \
     libpng-dev \
@@ -11,39 +11,60 @@ RUN apt-get update && apt-get install -y \
     unzip \
     nginx \
     libpq-dev \
-    dos2unix
+    dos2unix \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
 
-# Clear cache
-RUN apt-get clean && rm -rf /var/lib/apt/lists/*
+# Install PHP extensions (MySQL + PostgreSQL + image/text helpers)
+RUN docker-php-ext-install pdo_mysql pdo_pgsql mbstring exif pcntl bcmath gd
 
-# Install PHP extensions
-RUN docker-php-ext-install pdo_pgsql mbstring exif pcntl bcmath gd
-
-# Get latest Composer
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+# Copy Composer binary from official image
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 # Set working directory
 WORKDIR /var/www
 
-# Copy custom configurations
+# Copy hardened PHP and non-root Nginx configurations
 COPY docker/php/local.ini /usr/local/etc/php/conf.d/local.ini
-COPY docker/nginx/nginx.conf /etc/nginx/sites-available/default
+COPY docker/nginx/nginx-nonroot.conf /etc/nginx/nginx-nonroot.conf
+COPY docker/nginx/nginx.conf /etc/nginx/conf.d/default.conf
+RUN rm -f /etc/nginx/sites-enabled/default
 
-# Copy existing application directory
-COPY . /var/www
+# Copy dependency manifests first for clean build caching
+COPY --chown=www-data:www-data composer.json composer.lock /var/www/
+RUN composer install --no-interaction --no-dev --no-scripts --prefer-dist
 
-# Install composer dependencies
-RUN composer install --no-interaction --optimize-autoloader --no-dev
+# Copy application source (sensitive files excluded via .dockerignore)
+COPY --chown=www-data:www-data . /var/www
 
-# Set permissions
-RUN chown -R www-data:www-data /var/www \
-    && chmod -R 775 /var/www/storage \
-    && chmod -R 775 /var/www/bootstrap/cache
+# Finalize optimized autoloader without dev dependencies or baked secrets
+RUN composer dump-autoload --optimize --no-dev --no-interaction
 
-# Setup start script
+# Prepare writable Laravel & non-root Nginx runtime directories
+RUN mkdir -p \
+        /tmp/nginx/client_temp \
+        /tmp/nginx/proxy_temp \
+        /tmp/nginx/fastcgi_temp \
+        /tmp/nginx/uwsgi_temp \
+        /tmp/nginx/scgi_temp \
+        /var/www/storage/app/public \
+        /var/www/storage/app/private \
+        /var/www/storage/framework/cache/data \
+        /var/www/storage/framework/sessions \
+        /var/www/storage/framework/views \
+        /var/www/storage/logs \
+        /var/www/bootstrap/cache \
+    && chown -R www-data:www-data /var/www /tmp/nginx \
+    && chmod -R 775 /var/www/storage /var/www/bootstrap/cache \
+    && chmod 750 /var/www/storage/app/private
+
+# Setup entrypoint script with Unix line endings
 COPY docker/start.sh /usr/local/bin/start.sh
-RUN chmod +x /usr/local/bin/start.sh
+RUN dos2unix /usr/local/bin/start.sh && chmod 755 /usr/local/bin/start.sh
 
-EXPOSE 80
+# Drop privileges to non-root user
+USER www-data
+
+EXPOSE 8080
 
 ENTRYPOINT ["/usr/local/bin/start.sh"]

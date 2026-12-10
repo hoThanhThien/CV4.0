@@ -24,6 +24,7 @@ class AdminProfileTest extends TestCase
             'email' => 'admin@portfolio.test',
             'password' => Hash::make('Secret1234!'),
         ]);
+        $this->admin->forceFill(['role' => User::ROLE_ADMIN])->save();
     }
 
     public function test_guest_cannot_access_admin_profile()

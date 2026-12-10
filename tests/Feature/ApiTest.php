@@ -19,11 +19,12 @@ class ApiTest extends TestCase
     {
         parent::setUp();
 
-        User::create([
+        $admin = User::create([
             'name' => 'Test Admin',
             'email' => 'admin@test.local',
             'password' => Hash::make('password123'),
         ]);
+        $admin->forceFill(['role' => User::ROLE_ADMIN])->save();
     }
 
     public function test_api_documentation_endpoints()

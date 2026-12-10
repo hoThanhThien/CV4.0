@@ -19,12 +19,12 @@ class PageController extends Controller
 
     public function certificates(Request $request)
     {
-        $query = Certificate::query();
+        $query = Certificate::public();
         if ($request->filled('category') && $request->category !== 'all') {
             $query->where('category', $request->category);
         }
         $certificates = $query->orderBy('order')->orderByDesc('created_at')->get();
-        $categories = Certificate::select('category')->distinct()->pluck('category');
+        $categories = Certificate::public()->select('category')->distinct()->pluck('category');
         $categoryCounts = PortfolioCache::certificateCategoryCounts();
         return view('pages.certificates', compact('certificates', 'categories', 'categoryCounts'));
     }

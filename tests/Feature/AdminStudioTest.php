@@ -28,6 +28,7 @@ class AdminStudioTest extends TestCase
             'email' => 'studio-admin@portfolio.test',
             'password' => Hash::make('StudioPass123!'),
         ]);
+        $this->admin->forceFill(['role' => User::ROLE_ADMIN])->save();
     }
 
     public function test_guest_cannot_access_admin_dashboards(): void

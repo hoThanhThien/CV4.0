@@ -5,15 +5,16 @@ namespace App\Http\Controllers;
 use App\Services\AI\Support\AiSchemaManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 /**
- * Operational maintenance and web-cron endpoints protected by token/auth checks.
+ * Operational maintenance and web-cron endpoints protected by strict header token & Admin RBAC checks.
  */
 class OpsController extends Controller
 {
     /**
-     * Check whether the request supplies the configured cron/ops secret token.
+     * Check whether the request supplies the configured cron secret strictly via HTTP header.
+     * Query-string tokens (`?token=...`) are intentionally rejected to prevent URL/log leakage.
      */
     private function hasValidCronToken(Request $request, ?string $configuredSecret = null): bool
     {
@@ -22,25 +23,40 @@ class OpsController extends Controller
             return false;
         }
 
-        $providedToken = (string) ($request->header('X-Cron-Token') ?: $request->query('token', ''));
+        $providedToken = trim((string) $request->header('X-Cron-Token', ''));
 
         return $providedToken !== '' && hash_equals($configuredSecret, $providedToken);
     }
 
     /**
-     * Guard one-time setup/migration endpoints against anonymous access outside local/testing.
+     * Determine whether the current authenticated session belongs to an administrator.
+     */
+    private function isAuthenticatedAdmin(Request $request): bool
+    {
+        $user = $request->user();
+
+        return $user !== null && method_exists($user, 'isAdmin') && $user->isAdmin();
+    }
+
+    /**
+     * Guard internal maintenance endpoints:
+     * - Rejects non-POST requests (prevents CSRF/GET state mutations).
+     * - Requires authenticated Admin role.
+     * - Disabled in production unless explicitly opted-in via OPS_ALLOW_WEB_SETUP=true.
      */
     private function authorizeSetupEndpoint(Request $request): void
     {
-        if (app()->environment(['local', 'testing'])) {
-            return;
+        if (!$request->isMethod('post')) {
+            abort(405, 'Method not allowed.');
         }
 
-        if (Auth::check() || $this->hasValidCronToken($request)) {
-            return;
+        if (!$this->isAuthenticatedAdmin($request)) {
+            abort(403, 'Administrator privileges are required.');
         }
 
-        abort(403, 'Unauthorized setup endpoint access.');
+        if (!app()->environment(['local', 'testing']) && !config('services.ops.allow_web_setup', false)) {
+            abort(404, 'Web setup endpoints are disabled in production. Use CLI deployment commands.');
+        }
     }
 
     /**
@@ -49,12 +65,19 @@ class OpsController extends Controller
     public function cronScheduleRun(Request $request)
     {
         $configuredSecret = (string) config('services.cron.secret', '');
-        if (!Auth::check()) {
+
+        if (!$this->isAuthenticatedAdmin($request)) {
+            // Explicitly reject query-string tokens even if empty/fallback paths exist
+            if ($request->query->has('token') && !$this->hasValidCronToken($request, $configuredSecret)) {
+                abort(403, 'Query string tokens are not accepted. Use the X-Cron-Token header.');
+            }
+
             if ($configuredSecret === '' && !app()->environment(['local', 'testing'])) {
                 abort(403, 'Cron secret is not configured.');
             }
+
             if ($configuredSecret !== '' && !$this->hasValidCronToken($request, $configuredSecret)) {
-                abort(403, 'Invalid cron token.');
+                abort(403, 'Invalid or missing X-Cron-Token header.');
             }
         }
 
@@ -85,22 +108,42 @@ class OpsController extends Controller
     }
 
     /**
-     * Log operational failures internally without leaking exception details in production.
+     * Log operational failures internally without exposing credentials, stack traces, or internal details.
      */
     private function opsJsonError(\Throwable $e, string $logContext, string $publicMessage)
     {
-        \Illuminate\Support\Facades\Log::error($logContext, ['exception' => $e]);
+        Log::error($logContext, [
+            'exception_class' => get_class($e),
+            'code' => $e->getCode(),
+            'message' => $this->redactSensitiveText($e->getMessage()),
+        ]);
+
+        $showDebugDetail = app()->environment(['local', 'testing']) && (bool) config('app.debug', false);
 
         return response()->json([
             'status' => 'error',
-            'message' => app()->environment(['local', 'testing'])
-                ? $e->getMessage()
+            'message' => $showDebugDetail
+                ? $this->redactSensitiveText($e->getMessage())
                 : $publicMessage,
         ], 500);
     }
 
     /**
-     * Run idempotent migrations and clear framework caches.
+     * Redact potential credentials, DSN passwords, and bearer/API tokens before logging.
+     */
+    private function redactSensitiveText(string $text): string
+    {
+        $patterns = [
+            '/(password|passwd|pwd|secret|token|api[_-]?key|authorization)\s*[:=]\s*[^\s,;]+/i' => '$1=[REDACTED]',
+            '/([a-z][a-z0-9+\-.]*:\/\/[^:\s\/]+:)([^@\s\/]+)(@)/i' => '$1[REDACTED]$3',
+            '/\b(AIza[0-9A-Za-z\-_]{20,}|sk-[0-9A-Za-z\-_]{16,}|ghp_[0-9A-Za-z]{20,})\b/' => '[REDACTED_KEY]',
+        ];
+
+        return (string) preg_replace(array_keys($patterns), array_values($patterns), $text);
+    }
+
+    /**
+     * Run idempotent migrations and clear framework caches (Admin POST only, opt-in outside local/testing).
      */
     public function setupMigrate(Request $request)
     {
@@ -120,40 +163,20 @@ class OpsController extends Controller
                 'ai_schema_ready' => AiSchemaManager::isReady(),
             ]);
         } catch (\Throwable $e) {
-            return response()->json([
-                'status' => 'error',
-                'message' => $e->getMessage(),
-            ], 500);
             return $this->opsJsonError($e, 'Setup migration failed', 'Migration failed.');
         }
     }
 
     /**
-     * Run initial migrations, seeds, and storage link for fresh hosting setup.
+     * Database seeding over HTTP is permanently disabled to prevent destructive operations.
      */
     public function setupDb(Request $request)
     {
-        $this->authorizeSetupEndpoint($request);
-
-        try {
-            Artisan::call('migrate', ['--force' => true]);
-            Artisan::call('db:seed', ['--force' => true]);
-            Artisan::call('storage:link');
-
-            return 'Database migrated, seeded, and storage linked successfully!';
-        } catch (\Throwable $e) {
-            return response('Error: ' . $e->getMessage(), 500);
-            \Illuminate\Support\Facades\Log::error('Setup database failed', ['exception' => $e]);
-
-            return response(
-                app()->environment(['local', 'testing']) ? 'Error: ' . $e->getMessage() : 'Setup database failed.',
-                500
-            );
-        }
+        abort(404, 'Web database setup is disabled. Run php artisan migrate and db:seed via CLI.');
     }
 
     /**
-     * Create public/storage symlink if missing.
+     * Create public/storage symlink if missing (Admin POST only, opt-in outside local/testing).
      */
     public function setupStorage(Request $request)
     {
@@ -162,15 +185,12 @@ class OpsController extends Controller
         try {
             Artisan::call('storage:link');
 
-            return 'Storage symlink created successfully!';
+            return response()->json([
+                'status' => 'ok',
+                'message' => 'Storage symlink created successfully!',
+            ]);
         } catch (\Throwable $e) {
-            return response('Error: ' . $e->getMessage(), 500);
-            \Illuminate\Support\Facades\Log::error('Setup storage failed', ['exception' => $e]);
-
-            return response(
-                app()->environment(['local', 'testing']) ? 'Error: ' . $e->getMessage() : 'Setup storage failed.',
-                500
-            );
+            return $this->opsJsonError($e, 'Setup storage failed', 'Storage setup failed.');
         }
     }
 

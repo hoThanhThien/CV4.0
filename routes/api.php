@@ -34,46 +34,46 @@ Route::prefix('v1')->group(function () {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
     });
 
-    // === Projects (Public & Protected CRUD) ===
+    // === Projects (Public Read & Admin-Only CRUD) ===
     Route::get('/projects', [ProjectController::class, 'index']);
     Route::get('/projects/{id}', [ProjectController::class, 'show']);
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'admin'])->group(function () {
         Route::post('/projects', [ProjectController::class, 'store']);
         Route::put('/projects/{id}', [ProjectController::class, 'update']);
         Route::delete('/projects/{id}', [ProjectController::class, 'destroy']);
     });
 
-    // === Blog Posts (Public & Protected CRUD) ===
+    // === Blog Posts (Public Read & Admin-Only CRUD) ===
     Route::get('/blog', [BlogPostController::class, 'index']);
     Route::get('/blog/{slug}', [BlogPostController::class, 'show']);
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'admin'])->group(function () {
         Route::post('/blog', [BlogPostController::class, 'store']);
         Route::put('/blog/{id}', [BlogPostController::class, 'update']);
         Route::delete('/blog/{id}', [BlogPostController::class, 'destroy']);
     });
 
-    // === Skills (Public & Protected CRUD) ===
+    // === Skills (Public Read & Admin-Only CRUD) ===
     Route::get('/skills', [SkillController::class, 'index']);
     Route::get('/skills/{id}', [SkillController::class, 'show']);
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'admin'])->group(function () {
         Route::post('/skills', [SkillController::class, 'store']);
         Route::put('/skills/{id}', [SkillController::class, 'update']);
         Route::delete('/skills/{id}', [SkillController::class, 'destroy']);
     });
 
-    // === Experiences (Public & Protected CRUD) ===
+    // === Experiences (Public Read & Admin-Only CRUD) ===
     Route::get('/experiences', [ExperienceController::class, 'index']);
     Route::get('/experiences/{id}', [ExperienceController::class, 'show']);
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'admin'])->group(function () {
         Route::post('/experiences', [ExperienceController::class, 'store']);
         Route::put('/experiences/{id}', [ExperienceController::class, 'update']);
         Route::delete('/experiences/{id}', [ExperienceController::class, 'destroy']);
     });
 
-    // === Technologies (Public & Protected CRUD) ===
+    // === Technologies (Public Read & Admin-Only CRUD) ===
     Route::get('/technologies', [TechnologyController::class, 'index']);
     Route::get('/technologies/{id}', [TechnologyController::class, 'show']);
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'admin'])->group(function () {
         Route::post('/technologies', [TechnologyController::class, 'store']);
         Route::put('/technologies/{id}', [TechnologyController::class, 'update']);
         Route::delete('/technologies/{id}', [TechnologyController::class, 'destroy']);

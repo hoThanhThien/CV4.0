@@ -19,7 +19,7 @@ class BilingualContentTest extends TestCase
     public function test_admin_crud_persists_bilingual_translations_and_renders_forms(): void
     {
         Storage::fake('public');
-        $admin = User::factory()->create();
+        $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
         // 1. Project Create Form & Store
@@ -128,7 +128,7 @@ class BilingualContentTest extends TestCase
 
     public function test_ai_post_update_preserves_or_updates_translations_cleanly(): void
     {
-        $admin = User::factory()->create();
+        $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
         $post = BlogPost::create([

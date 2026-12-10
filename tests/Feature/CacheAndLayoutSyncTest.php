@@ -139,7 +139,7 @@ class CacheAndLayoutSyncTest extends TestCase
         $this->assertTrue(Cache::has(PortfolioCache::KEY_PROJECT_ARCHIVE_META));
         $this->assertNotContains('Rust', PortfolioCache::projectArchiveMeta()['allTechNames']);
 
-        $admin = User::factory()->create();
+        $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
         $this->put(route('admin.projects.update', $project->id), [

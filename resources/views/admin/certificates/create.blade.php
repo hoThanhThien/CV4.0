@@ -37,16 +37,27 @@
                             <option value="certificate" {{ old('category') == 'certificate' ? 'selected' : '' }}>📜 Giấy khen / Chứng chỉ</option>
                             <option value="degree" {{ old('category') == 'degree' ? 'selected' : '' }}>🎓 Bằng tốt nghiệp / Bằng cấp</option>
                             <option value="award" {{ old('category') == 'award' ? 'selected' : '' }}>🏆 Giải thưởng / Huy chương</option>
+                            <option value="transcript" {{ old('category') == 'transcript' ? 'selected' : '' }}>📋 Bảng điểm học thuật (Khuyên dùng Private)</option>
+                            <option value="personal" {{ old('category') == 'personal' ? 'selected' : '' }}>🔒 Tài liệu cá nhân (Riêng tư)</option>
                             <option value="other" {{ old('category') == 'other' ? 'selected' : '' }}>📁 Tài liệu khác</option>
                         </select>
                         @error('category')<span style="font-size:0.8rem; color:#ef4444">{{ $message }}</span>@enderror
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" for="issuer">Đơn vị cấp / Tổ chức</label>
-                        <input type="text" id="issuer" name="issuer" class="form-control" value="{{ old('issuer') }}" placeholder="VD: Trường ĐH Giao thông Vận tải TP.HCM (UTH), AWS, Cisco...">
-                        @error('issuer')<span style="font-size:0.8rem; color:#ef4444">{{ $message }}</span>@enderror
+                        <label class="form-label" for="visibility">Quyền lưu trữ &amp; Truy cập <span style="color:#ef4444">*</span></label>
+                        <select id="visibility" name="visibility" class="form-control" required>
+                            <option value="public" {{ old('visibility', 'public') == 'public' ? 'selected' : '' }}>🌐 Công khai (Public — hiển thị trên Portfolio)</option>
+                            <option value="private" {{ old('visibility') == 'private' ? 'selected' : '' }}>🔒 Riêng tư (Private — lưu private disk, chỉ Admin tải)</option>
+                        </select>
+                        @error('visibility')<span style="font-size:0.8rem; color:#ef4444">{{ $message }}</span>@enderror
                     </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="issuer">Đơn vị cấp / Tổ chức</label>
+                    <input type="text" id="issuer" name="issuer" class="form-control" value="{{ old('issuer') }}" placeholder="VD: Trường ĐH Giao thông Vận tải TP.HCM (UTH), AWS, Cisco...">
+                    @error('issuer')<span style="font-size:0.8rem; color:#ef4444">{{ $message }}</span>@enderror
                 </div>
 
                 <div class="form-group">
