@@ -79,8 +79,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('skills/quick', [App\Http\Controllers\Admin\SkillController::class, 'quick'])->name('skills.quick');
         Route::resource('skills', App\Http\Controllers\Admin\SkillController::class)->except(['show']);
         Route::resource('experiences', App\Http\Controllers\Admin\ExperienceController::class)->except(['show']);
-        Route::get('certificates/{certificate}/download', [App\Http\Controllers\Admin\CertificateController::class, 'download'])->name('certificates.download');
-        Route::get('certificates/{certificate}/extra/{index}', [App\Http\Controllers\Admin\CertificateController::class, 'downloadExtra'])->whereNumber('index')->name('certificates.download-extra');
         Route::resource('certificates', App\Http\Controllers\Admin\CertificateController::class)->except(['show']);
         Route::resource('messages', App\Http\Controllers\Admin\ContactMessageController::class)->only(['index', 'show', 'destroy']);
         Route::post('messages/{message}/toggle-read', [App\Http\Controllers\Admin\ContactMessageController::class, 'toggleRead'])->name('messages.toggle-read');
