@@ -197,7 +197,7 @@ class SecurityHardeningTest extends TestCase
         ])->assertSessionHasErrors('file');
 
         // 3. Valid private transcript stored strictly on `private` disk (not public)
-        $validPdf = UploadedFile::fake()->create('transcript.pdf', 120, 'application/pdf');
+        $validPdf = UploadedFile::fake()->createWithContent('transcript.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n");
         $this->actingAs($admin)->post('/admin/certificates', [
             'title' => 'Private University Transcript',
             'category' => 'transcript',
@@ -223,11 +223,14 @@ class SecurityHardeningTest extends TestCase
         // 5. Regular user accessing private download -> 403 Forbidden
         $this->actingAs($regularUser)->get($downloadUrl)->assertStatus(403);
 
-        // 6. Admin accessing private download -> 200 OK with security headers
+        // 6. Admin accessing private download -> 200 OK with strict private no-store headers
         $adminResp = $this->actingAs($admin)->get($downloadUrl);
         $adminResp->assertStatus(200)
             ->assertHeader('X-Content-Type-Options', 'nosniff');
-        $this->assertStringContainsString('private', strtolower((string) $adminResp->headers->get('Cache-Control')));
+        $cacheControl = strtolower((string) $adminResp->headers->get('Cache-Control'));
+        $this->assertStringContainsString('private', $cacheControl);
+        $this->assertStringContainsString('no-store', $cacheControl);
+        $this->assertStringNotContainsString('public', $cacheControl);
     }
 
     public function test_seeders_are_idempotent_and_never_delete_existing_cms_data()

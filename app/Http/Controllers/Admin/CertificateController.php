@@ -354,7 +354,11 @@ class CertificateController extends Controller
         }
 
         if (is_readable($resolvedFile)) {
-            return response()->file($resolvedFile, $headers);
+            $response = new \Symfony\Component\HttpFoundation\BinaryFileResponse($resolvedFile, 200, $headers, false);
+            $response->setPrivate();
+            $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
+
+            return $response;
         }
 
         $stream = @fopen($resolvedFile, 'rb');
