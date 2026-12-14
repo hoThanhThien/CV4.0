@@ -80,8 +80,10 @@
 
       {{-- Left: Brand Identity with Embedded Availability Beacon --}}
       <a href="{{ route('home') }}" class="flex items-center gap-2.5 pl-0.5 pr-1 font-display font-extrabold text-[15px] tracking-tight text-slate-900 dark:text-white group flex-shrink-0">
-        <span class="relative w-8 h-8 rounded-full p-[1.5px] bg-gradient-to-br from-sky-500 via-indigo-500 to-emerald-400 shadow-sm flex-shrink-0 group-hover:scale-105 transition-transform">
-          <img src="{{ asset('images/avatar-sm.webp') }}" width="32" height="32" alt="Ho Thanh Thien Logo" class="w-full h-full rounded-full object-cover bg-white dark:bg-slate-900">
+        <span class="relative w-8 h-8 flex-shrink-0 group-hover:scale-105 transition-transform">
+          <span class="block w-full h-full rounded-[10px] overflow-hidden bg-[#432ef7] shadow-sm">
+            <img src="{{ asset('images/avatar-sm.webp') }}" width="32" height="32" alt="Ho Thanh Thien Logo" class="w-full h-full object-cover scale-[1.12]">
+          </span>
           <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-950" title="{{ $isVi ? 'Sẵn sàng hợp tác' : 'Available for Hire' }}"></span>
         </span>
         <span class="hidden sm:inline whitespace-nowrap" data-i18n="brand_name">{{ $isVi ? 'Hồ Thành Thiện' : 'Ho Thanh Thien' }}</span>
@@ -158,8 +160,8 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
       <div class="space-y-1 text-center md:text-left">
         <div class="font-display font-extrabold text-base text-slate-900 dark:text-white flex items-center justify-center md:justify-start gap-2">
-          <span class="w-6 h-6 rounded-lg overflow-hidden bg-gradient-to-br from-sky-500 to-indigo-600 inline-flex items-center justify-center shadow-sm">
-            <img src="{{ asset('images/avatar-sm.webp') }}" width="24" height="24" alt="Ho Thanh Thien Logo" class="w-6 h-6 object-cover">
+          <span class="w-6 h-6 rounded-lg overflow-hidden bg-[#432ef7] inline-flex items-center justify-center shadow-sm">
+            <img src="{{ asset('images/avatar-sm.webp') }}" width="24" height="24" alt="Ho Thanh Thien Logo" class="w-6 h-6 object-cover scale-[1.12]">
           </span>
           <span data-i18n="brand_name">{{ $isVi ? 'Hồ Thành Thiện' : 'Ho Thanh Thien' }}</span>
         </div>
